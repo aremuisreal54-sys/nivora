@@ -43,8 +43,9 @@ Then apply the SQL migrations in the Supabase SQL editor, **in order**:
 4. `supabase/migrations/0004_activity_tracking.sql`
 5. `supabase/migrations/0005_community.sql`
 6. `supabase/migrations/0006_grants.sql`
+7. `supabase/migrations/0007_gcal_sync.sql`
 
-All six are idempotent, so re-running them after a partial setup is safe. You can also paste the combined `supabase/setup.sql` once, or run `npm run db:migrate` after adding a `SUPABASE_ACCESS_TOKEN` (Account → Access Tokens) to `.env.local`; `npm run db:verify` checks the result. For local development, `npm run db:setup:dev` also turns off “Confirm email” so new accounts sign in immediately (re-enable it with custom SMTP before production).
+All seven are idempotent, so re-running them after a partial setup is safe. You can also paste the combined `supabase/setup.sql` once, or run `npm run db:migrate` after adding a `SUPABASE_ACCESS_TOKEN` (Account → Access Tokens) to `.env.local`; `npm run db:verify` checks the result. For local development, `npm run db:setup:dev` also turns off “Confirm email” so new accounts sign in immediately (re-enable it with custom SMTP before production).
 
 Restart `npm run dev` after changing `.env.local` — Next.js reads it only at server start.
 
@@ -139,7 +140,8 @@ Web Push and email are optional. Without their credentials, in-app reminders sti
 - **Email reminders do nothing:** set `RESEND_API_KEY` and a verified `REMINDER_EMAIL_FROM`, then restart. The health endpoint reports `emailRemindersConfigured`.
 - **"study library table is missing":** apply `supabase/migrations/0003_study_library.sql` after `0001` and `0002`.
 - **"activity table is missing":** apply `supabase/migrations/0004_activity_tracking.sql` after `0001`–`0003`.
-- **"community tables are missing" or "community fields are missing":** apply `supabase/migrations/0005_community.sql` after `0001`–`0004`, then restart the server.
+- **Community says "Database setup required":** apply `supabase/migrations/0005_community.sql` (or `supabase/setup.sql`) after `0001`–`0004`, then restart the server.
+- **Google Calendar sync fails after connecting:** apply `supabase/migrations/0007_gcal_sync.sql` (or re-run `supabase/setup.sql`), then reconnect.
 - **`permission denied for table …` after signing in:** the API roles have no table grants. Run `supabase/migrations/0006_grants.sql` (or the combined `supabase/setup.sql`). RLS still limits each user to their own rows; grants only let PostgREST reach the tables.
 - **Sign-up returns "email rate limit exceeded":** Supabase's built-in mailer is throttled. For local development, open **Authentication → Providers → Email** and turn off **Confirm email**; for production, configure custom SMTP (for example Resend). The login screen detects the 429 and shows this hint.
 - **Confirmation link opens the login page or says it expired:** open the newest link in the same browser that signed up (the PKCE verifier is stored there), and add `http://localhost:3000/**` under **Authentication → URL Configuration → Redirect URLs**. The app forwards stray `?code=` links to `/auth/callback`.

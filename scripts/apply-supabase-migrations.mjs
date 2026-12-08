@@ -85,6 +85,7 @@ async function verify(ref, token) {
     ["daily_activities exists", "select count(*)::int as value from information_schema.tables where table_schema = 'public' and table_name = 'daily_activities';"],
     ["community_groups exists", "select count(*)::int as value from information_schema.tables where table_schema = 'public' and table_name = 'community_groups';"],
     ["study_documents exists", "select count(*)::int as value from information_schema.tables where table_schema = 'public' and table_name = 'study_documents';"],
+    ["gcal sync columns", "select count(*)::int as value from information_schema.columns where table_schema = 'public' and table_name = 'calendar_connections' and column_name = 'target_calendar_id';"],
     ["new-user trigger", "select count(*)::int as value from pg_trigger where tgname = 'on_auth_user_created';"],
   ];
 
