@@ -59,7 +59,9 @@ export function NotificationBell() {
     let active = true;
     getClientDatabaseStatus().then((status) => {
       if (!active) return;
-      const available = status !== "not_ready";
+      // Only poll when the workspace is usable; "not_ready", "unknown", and
+      // offline probes would otherwise fire requests that all fail.
+      const available = status === "ready" || status === "demo";
       setDatabaseAvailable(available);
       // Do not show a spinner forever while the schema is missing.
       if (!available) setLoading(false);
