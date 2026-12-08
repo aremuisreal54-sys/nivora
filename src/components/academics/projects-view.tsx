@@ -667,6 +667,9 @@ export default function ProjectsPage() {
         );
         setArchivedCache(retained);
         setProjects([...fetched, ...retained]);
+        setError("");
+      } else {
+        setError(json.error?.message ?? "Could not load projects.");
       }
     } catch {
       setError("Could not load projects.");
@@ -996,7 +999,7 @@ export default function ProjectsPage() {
         <Card className="py-10 text-center text-sm text-zinc-500">
           Loading projects…
         </Card>
-      ) : projects.length === 0 ? (
+      ) : projects.length === 0 && !error ? (
         <Card className="py-10 text-center text-sm text-zinc-500">
           No projects yet. Create one above to start tracking milestones.
         </Card>

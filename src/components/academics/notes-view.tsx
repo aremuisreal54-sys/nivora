@@ -45,8 +45,13 @@ export default function NotesPage() {
 
   async function loadNotes(q = "") {
     const res = await fetch(`/api/v1/notes${q ? `?q=${encodeURIComponent(q)}` : ""}`);
-    const json = await res.json();
-    if (json.ok) setNotes(json.data.notes);
+    const json = await res.json().catch(() => null);
+    if (json?.ok) {
+      setNotes(json.data.notes);
+      setError("");
+    } else {
+      setError(json?.error?.message ?? "Could not load notes.");
+    }
     setLoading(false);
   }
 
@@ -261,7 +266,7 @@ export default function NotesPage() {
 
       {loading ? (
         <Card className="py-10 text-center text-sm text-zinc-500">Loading notes…</Card>
-      ) : notes.length === 0 ? (
+      ) : notes.length === 0 && !error ? (
         <Card className="py-10 text-center">
           <p className="text-sm font-medium text-zinc-300">
             {query.trim() ? "No notes match your search." : "No notes yet."}

@@ -52,7 +52,12 @@ export default function SpacesPage() {
       taskRes.json(),
       projectRes.json(),
     ]);
-    if (spaceJson.ok) setSpaces(spaceJson.data.spaces);
+    if (spaceJson.ok) {
+      setSpaces(spaceJson.data.spaces);
+      setError("");
+    } else {
+      setError(spaceJson.error?.message ?? "Could not load life spaces.");
+    }
     if (taskJson.ok) setTasks(taskJson.data.tasks);
     if (projectJson.ok) setProjects(projectJson.data.projects);
     setLoading(false);
@@ -243,7 +248,7 @@ export default function SpacesPage() {
         <Card className="py-10 text-center text-sm text-zinc-500">
           Loading life spaces…
         </Card>
-      ) : spaces.length === 0 ? (
+      ) : spaces.length === 0 && !error ? (
         <Card className="py-10 text-center text-sm text-zinc-500">
           No life spaces yet. Create your first one above.
         </Card>

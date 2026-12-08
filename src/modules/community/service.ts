@@ -1,5 +1,10 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { ServiceError } from "@/lib/api/response";
+import {
+  DATABASE_SETUP_MESSAGE,
+  isDatabaseUnavailable,
+  type SupabaseLikeError,
+} from "@/lib/supabase/errors";
 import { demoProfile } from "@/lib/demo-data";
 import { getUserProfile } from "@/modules/profile/service";
 import {
@@ -249,18 +254,21 @@ function demoOverview(): CommunityOverview {
   };
 }
 
-function communityTableError(message: string): Error {
-  if (message.includes("42P01")) {
-    return new Error(
-      "Community tables are missing. Run supabase/migrations/0005_community.sql, then try again."
-    );
+function communityTableError(error: string | SupabaseLikeError): Error {
+  const code = typeof error === "string" ? null : error.code ?? null;
+  const message = typeof error === "string" ? error : error.message ?? "";
+
+  if (code === "42703" || /42703/.test(message)) {
+    return new ServiceError("SETUP_REQUIRED", DATABASE_SETUP_MESSAGE, 503);
   }
-  if (message.includes("42703")) {
-    return new Error(
-      "Community fields are missing. Run supabase/migrations/0005_community.sql, then try again."
-    );
+  if (code === "42P01" || /42P01/.test(message)) {
+    return new ServiceError("SETUP_REQUIRED", DATABASE_SETUP_MESSAGE, 503);
   }
-  return new Error(message);
+  // Surface unprovisioned grants/tables as a setup state (503) rather than a 500.
+  if (isDatabaseUnavailable({ code, message })) {
+    return new ServiceError("SETUP_REQUIRED", DATABASE_SETUP_MESSAGE, 503);
+  }
+  return new Error(message || "Community request failed.");
 }
 
 /* -------------------------------------------------------------------------- */
@@ -435,7 +443,7 @@ export async function getCommunityOverview(
     roomsResult,
     participantsResult,
   ]) {
-    if (result.error) throw communityTableError(result.error.message);
+    if (result.error) throw communityTableError(result.error);
   }
 
   const profiles = (profilesResult.data ?? []) as ProfileRow[];
@@ -605,7 +613,7 @@ export async function getCommunityConversation(
       .select("*")
       .eq("id", target.groupId)
       .maybeSingle();
-    if (error) throw communityTableError(error.message);
+    if (error) throw communityTableError(error);
     if (!group) return null;
 
     const [membersResult, messagesResult, materialsResult] = await Promise.all([
@@ -627,7 +635,7 @@ export async function getCommunityConversation(
     ]);
 
     for (const result of [membersResult, messagesResult, materialsResult]) {
-      if (result.error) throw communityTableError(result.error.message);
+      if (result.error) throw communityTableError(result.error);
     }
 
     const memberRows = (membersResult.data ?? []) as GroupMemberRow[];
@@ -697,7 +705,7 @@ export async function getCommunityConversation(
     .select("*")
     .eq("id", target.roomId)
     .maybeSingle();
-  if (error) throw communityTableError(error.message);
+  if (error) throw communityTableError(error);
   if (!room) return null;
 
   const [participantsResult, messagesResult, materialsResult] =
@@ -720,7 +728,7 @@ export async function getCommunityConversation(
     ]);
 
   for (const result of [participantsResult, messagesResult, materialsResult]) {
-    if (result.error) throw communityTableError(result.error.message);
+    if (result.error) throw communityTableError(result.error);
   }
 
   const participantRows = (participantsResult.data ??
@@ -850,7 +858,7 @@ async function loadProfiles(
     .from("profiles")
     .select("id, full_name, avatar_url, role")
     .in("id", ids);
-  if (error) throw communityTableError(error.message);
+  if (error) throw communityTableError(error);
   return new Map(
     ((data ?? []) as ProfileRow[]).map((row) => [row.id, row])
   );
@@ -906,8 +914,8 @@ export async function sendCommunityFriendRequest(
       .eq("addressee_id", userId)
       .maybeSingle(),
   ]);
-  if (forward.error) throw communityTableError(forward.error.message);
-  if (backward.error) throw communityTableError(backward.error.message);
+  if (forward.error) throw communityTableError(forward.error);
+  if (backward.error) throw communityTableError(backward.error);
   if (forward.data || backward.data) {
     throw new ServiceError(
       "CONFLICT_DETECTED",
@@ -921,7 +929,7 @@ export async function sendCommunityFriendRequest(
     addressee_id: targetId,
     status: "pending",
   });
-  if (error) throw communityTableError(error.message);
+  if (error) throw communityTableError(error);
 }
 
 export async function respondToCommunityFriendRequest(
@@ -953,7 +961,7 @@ export async function respondToCommunityFriendRequest(
     .select("id, addressee_id, status")
     .eq("id", requestId)
     .maybeSingle();
-  if (error) throw communityTableError(error.message);
+  if (error) throw communityTableError(error);
   if (!data || data.addressee_id !== userId || data.status !== "pending") {
     throw new ServiceError("NOT_FOUND", "Friend request not found.", 404);
   }
@@ -963,13 +971,13 @@ export async function respondToCommunityFriendRequest(
       .from("community_friendships")
       .update({ status: "accepted" })
       .eq("id", requestId);
-    if (updateError) throw communityTableError(updateError.message);
+    if (updateError) throw communityTableError(updateError);
   } else {
     const { error: deleteError } = await supabase
       .from("community_friendships")
       .delete()
       .eq("id", requestId);
-    if (deleteError) throw communityTableError(deleteError.message);
+    if (deleteError) throw communityTableError(deleteError);
   }
 }
 
@@ -1026,7 +1034,7 @@ export async function createCommunityGroup(
     })
     .select("id")
     .single();
-  if (error) throw communityTableError(error.message);
+  if (error) throw communityTableError(error);
 
   const memberIds = Array.from(
     new Set([userId, ...(input.member_ids ?? [])])
@@ -1040,7 +1048,7 @@ export async function createCommunityGroup(
         role: memberId === userId ? "owner" : "member",
       }))
     );
-  if (memberError) throw communityTableError(memberError.message);
+  if (memberError) throw communityTableError(memberError);
   return data.id as string;
 }
 
@@ -1071,7 +1079,7 @@ export async function joinCommunityGroup(
       { group_id: groupId, user_id: userId, role: "member" },
       { onConflict: "group_id,user_id" }
     );
-  if (error) throw communityTableError(error.message);
+  if (error) throw communityTableError(error);
 }
 
 export async function createCommunityRoom(
@@ -1133,12 +1141,12 @@ export async function createCommunityRoom(
     })
     .select("id")
     .single();
-  if (error) throw communityTableError(error.message);
+  if (error) throw communityTableError(error);
 
   const { error: participantError } = await supabase
     .from("community_room_participants")
     .insert({ room_id: data.id, user_id: userId });
-  if (participantError) throw communityTableError(participantError.message);
+  if (participantError) throw communityTableError(participantError);
   return data.id as string;
 }
 
@@ -1193,7 +1201,7 @@ export async function updateCommunityRoom(
     .select("id, host_id, status")
     .eq("id", roomId)
     .maybeSingle();
-  if (error) throw communityTableError(error.message);
+  if (error) throw communityTableError(error);
   if (!room) throw new ServiceError("NOT_FOUND", "Class room not found.", 404);
 
   if (action === "start" || action === "end") {
@@ -1207,7 +1215,7 @@ export async function updateCommunityRoom(
         ...(action === "end" ? { ended_at: new Date().toISOString() } : {}),
       })
       .eq("id", roomId);
-    if (updateError) throw communityTableError(updateError.message);
+    if (updateError) throw communityTableError(updateError);
     return;
   }
 
@@ -1220,7 +1228,7 @@ export async function updateCommunityRoom(
         { room_id: roomId, user_id: userId },
         { onConflict: "room_id,user_id" }
       );
-    if (joinError) throw communityTableError(joinError.message);
+    if (joinError) throw communityTableError(joinError);
     return;
   }
 
@@ -1232,7 +1240,7 @@ export async function updateCommunityRoom(
     .delete()
     .eq("room_id", roomId)
     .eq("user_id", userId);
-  if (leaveError) throw communityTableError(leaveError.message);
+  if (leaveError) throw communityTableError(leaveError);
 }
 
 export async function sendCommunityMessage(
@@ -1280,7 +1288,7 @@ export async function sendCommunityMessage(
       .eq("group_id", input.group_id)
       .eq("user_id", userId)
       .maybeSingle();
-    if (error) throw communityTableError(error.message);
+    if (error) throw communityTableError(error);
     if (!member) throw new ServiceError("FORBIDDEN", "Join this group before sending messages.", 403);
   }
   if (input.room_id) {
@@ -1297,8 +1305,8 @@ export async function sendCommunityMessage(
         .eq("id", input.room_id)
         .maybeSingle(),
     ]);
-    if (participant.error) throw communityTableError(participant.error.message);
-    if (room.error) throw communityTableError(room.error.message);
+    if (participant.error) throw communityTableError(participant.error);
+    if (room.error) throw communityTableError(room.error);
     if (!participant.data) {
       throw new ServiceError("FORBIDDEN", "Join this room before sending messages.", 403);
     }
@@ -1317,7 +1325,7 @@ export async function sendCommunityMessage(
     })
     .select("*")
     .single();
-  if (error) throw communityTableError(error.message);
+  if (error) throw communityTableError(error);
 
   const profile = await getUserProfile(userId);
   return {
@@ -1375,7 +1383,7 @@ export async function createCommunityMaterial(
       .eq("group_id", input.group_id)
       .eq("user_id", userId)
       .maybeSingle();
-    if (error) throw communityTableError(error.message);
+    if (error) throw communityTableError(error);
     if (!member) throw new ServiceError("FORBIDDEN", "Join this group before sharing materials.", 403);
   }
   if (input.room_id) {
@@ -1384,7 +1392,7 @@ export async function createCommunityMaterial(
       .select("status")
       .eq("id", input.room_id)
       .maybeSingle();
-    if (error) throw communityTableError(error.message);
+    if (error) throw communityTableError(error);
     if (!room) throw new ServiceError("NOT_FOUND", "Class room not found.", 404);
     if (room.status === "ended") throw new ServiceError("BAD_REQUEST", "This room has ended.");
   }
@@ -1401,7 +1409,7 @@ export async function createCommunityMaterial(
     })
     .select("*")
     .single();
-  if (error) throw communityTableError(error.message);
+  if (error) throw communityTableError(error);
 
   const profile = await getUserProfile(userId);
   return {

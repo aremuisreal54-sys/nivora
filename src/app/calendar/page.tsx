@@ -213,6 +213,8 @@ export default function CalendarPage() {
     if (calRes.ok) {
       setEvents(calRes.data.events);
       setDeadlines(calRes.data.deadlines);
+    } else {
+      setBanner(calRes.error?.message ?? "Could not load your calendar.");
     }
     if (taskRes.ok) {
       setOpenTasks(

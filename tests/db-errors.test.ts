@@ -38,6 +38,16 @@ describe("database availability helpers", () => {
         new Error("permission denied for schema public")
       )
     ).toBe(true);
+    expect(
+      isDatabaseUnavailableError({
+        code: "PGRST205",
+        message: "Could not find the table 'public.community_groups' in the schema cache",
+      })
+    ).toBe(true);
+    const wrapped = new Error("Community request failed", {
+      cause: { code: "42501", message: "permission denied for table profiles" },
+    });
+    expect(isDatabaseUnavailableError(wrapped)).toBe(true);
   });
 
   it("does not flag unrelated failures", () => {

@@ -145,10 +145,20 @@ export default function AcademicsPage() {
   const [loading, setLoading] = useState(true);
 
   async function loadCourses() {
-    const response = await fetch("/api/v1/academics/courses");
-    const json = await response.json();
-    if (json.ok) setCourses(json.data.courses);
-    setLoading(false);
+    try {
+      const response = await fetch("/api/v1/academics/courses");
+      const json = await response.json().catch(() => null);
+      if (json?.ok) {
+        setCourses(json.data.courses);
+        setError("");
+      } else {
+        setError(json?.error?.message ?? "Could not load courses.");
+      }
+    } catch {
+      setError("Could not load courses.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   async function loadTerms() {
@@ -157,13 +167,20 @@ export default function AcademicsPage() {
       fetch("/api/v1/academics/semesters"),
     ]);
     const [sessionJson, semesterJson] = await Promise.all([
-      sessionRes.json(),
-      semesterRes.json(),
+      sessionRes.json().catch(() => null),
+      semesterRes.json().catch(() => null),
     ]);
-    const nextSessions: AcademicSessionRecord[] = sessionJson.ok
+    if (!sessionJson?.ok || !semesterJson?.ok) {
+      setError(
+        sessionJson?.error?.message ??
+          semesterJson?.error?.message ??
+          "Could not load academic terms."
+      );
+    }
+    const nextSessions: AcademicSessionRecord[] = sessionJson?.ok
       ? sessionJson.data.sessions
       : [];
-    const nextSemesters: SemesterRecord[] = semesterJson.ok
+    const nextSemesters: SemesterRecord[] = semesterJson?.ok
       ? semesterJson.data.semesters
       : [];
     setSessions(nextSessions);
@@ -648,7 +665,7 @@ export default function AcademicsPage() {
         <Card className="py-10 text-center text-sm text-zinc-500">
           Loading courses…
         </Card>
-      ) : courses.length === 0 ? (
+      ) : courses.length === 0 && !error ? (
         <Card className="py-10 text-center text-sm text-zinc-500">
           No courses yet. Add your first course above.
         </Card>

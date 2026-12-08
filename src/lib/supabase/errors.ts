@@ -29,13 +29,21 @@ export function isDatabaseUnavailable(
   );
 }
 
-/** Works for thrown Error objects that lost their original PostgREST code. */
+/** Works for thrown Error objects, PostgREST error shapes, and plain strings. */
 export function isDatabaseUnavailableError(error: unknown): boolean {
   if (error instanceof Error) {
-    return isDatabaseUnavailable({ message: error.message });
+    const withCode = error as Error & SupabaseLikeError;
+    if (isDatabaseUnavailable({ code: withCode.code, message: error.message })) {
+      return true;
+    }
+    const cause = (error as { cause?: unknown }).cause;
+    return cause && cause !== error ? isDatabaseUnavailableError(cause) : false;
   }
   if (typeof error === "string") {
     return isDatabaseUnavailable({ message: error });
+  }
+  if (error && typeof error === "object") {
+    return isDatabaseUnavailable(error as SupabaseLikeError);
   }
   return false;
 }

@@ -43,13 +43,16 @@ export default function TasksPage() {
 
   async function loadTasks() {
     const res = await fetch("/api/v1/tasks");
-    const json = await res.json();
-    if (json.ok) {
+    const json = await res.json().catch(() => null);
+    if (json?.ok) {
       const next = json.data.tasks as TaskRecord[];
       setTasks(next);
+      setError("");
       setSelectedTask((current) =>
         current ? next.find((task) => task.id === current.id) ?? null : null
       );
+    } else {
+      setError(json?.error?.message ?? "Could not load tasks.");
     }
     setLoading(false);
   }
@@ -314,7 +317,7 @@ export default function TasksPage() {
         <Card className="py-10 text-center text-sm text-zinc-500">Loading tasks…</Card>
       ) : view === "list" ? (
         <Card className="space-y-2">
-          {visibleTasks.length === 0 && (
+          {!error && visibleTasks.length === 0 && (
             <p className="py-8 text-center text-sm text-zinc-500">
               {activeLabel
                 ? `No tasks labelled ${activeLabel.name}${filterName ? ` in ${filterName}` : ""} yet.`

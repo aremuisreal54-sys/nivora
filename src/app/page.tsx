@@ -151,6 +151,7 @@ export default function DashboardPage() {
     "loading" | "ready" | "setup" | "error"
   >("loading");
   const [quickTitle, setQuickTitle] = useState("");
+  const [quickError, setQuickError] = useState("");
   const [showAccountBanner, setShowAccountBanner] = useState(true);
 
   const greeting = timeOfDayGreeting(new Date(), profile?.timezone);
@@ -213,6 +214,7 @@ export default function DashboardPage() {
   async function handleQuickAdd(e: React.FormEvent) {
     e.preventDefault();
     if (!quickTitle.trim()) return;
+    setQuickError("");
     const res = await fetch("/api/v1/tasks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -222,7 +224,11 @@ export default function DashboardPage() {
         priority: "medium",
       }),
     });
-    if (!res.ok) return;
+    if (!res.ok) {
+      const json = await res.json().catch(() => null);
+      setQuickError(json?.error?.message ?? "Could not add that task.");
+      return;
+    }
     setQuickTitle("");
     await loadDashboard();
   }
@@ -284,6 +290,12 @@ export default function DashboardPage() {
           </Button>
         </form>
       </div>
+
+      {quickError && (
+        <p className="text-xs text-rose-400" role="status">
+          {quickError}
+        </p>
+      )}
 
       {showAccountBanner && !authAvailable && (
         <div className="flex flex-col gap-3 rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -414,6 +426,12 @@ export default function DashboardPage() {
               <span className="text-xs text-zinc-500">Click circle to complete</span>
             </div>
             <div className="mt-3 space-y-2">
+              {data && data.todayTasks.length === 0 && (
+                <p className="rounded-lg border border-dashed border-zinc-800 bg-zinc-900/40 p-3 text-xs text-zinc-500">
+                  Nothing scheduled for today. Add a task above or ask NOVA to plan
+                  your day.
+                </p>
+              )}
               {data?.todayTasks.map((t) => (
                 <div
                   key={t.id}
@@ -614,6 +632,11 @@ export default function DashboardPage() {
               Upcoming Schedule
             </div>
             <div className="mt-3 space-y-2.5">
+              {data && data.upcomingEvents.length === 0 && (
+                <p className="rounded-lg border border-dashed border-zinc-800 bg-zinc-900/40 p-3 text-xs text-zinc-500">
+                  No scheduled blocks yet. Add one from the calendar.
+                </p>
+              )}
               {data?.upcomingEvents.map((ev) => (
                 <div
                   key={ev.id}
