@@ -1,10 +1,11 @@
 # NIVORA — Technical Product Requirements Document (Technical PRD)
 
-**Document Version:** 1.0  
-**Source Product PRD:** [NIVORA_PRD.md](./NIVORA_PRD.md) (v1.0)  
+**Document Version:** 2.0 (as-built)  
+**Last Updated:** 13 December 2026  
+**Source Product PRD:** [NIVORA_PRD.md](./NIVORA_PRD.md) (v2.0)  
 **Architecture Style:** Modular Monolith (Next.js + Supabase + Deterministic Scheduling & AI Orchestration)  
 **Initial Target:** Single-user production deployment, multi-tenant-ready from Day 1  
-**Status:** Architecture & Engineering Specification  
+**Status:** Implemented — engineering reference and launch checklist  
 
 ---
 
@@ -13,29 +14,29 @@
 This Technical PRD translates the functional vision in `NIVORA_PRD.md` into an implementable system architecture, canonical database schema, API contract, AI (NOVA) safety/execution framework, and delivery plan.
 
 ### 1.1 Resolving Product PRD Scope Discrepancies
-Reviewing `NIVORA_PRD.md` reveals a conflict between **Section 11 (MVP Scope) / Section 17 (Definition of MVP Success)** and **Section 16 (Product Roadmap)**:
-- Section 11 & 17 require **Projects**, **Life Spaces**, **Basic Notes**, **Reminders**, and **NOVA (task creation + daily planning)** in the MVP.
-- Section 16 places `Projects`, `Notes`, and `Life Spaces` in Phase 3 and `AI Intelligence` in Phase 4.
+The original discrepancy between **Section 11 (MVP Scope) / Section 17 (Definition of MVP Success)** and **Section 16 (Product Roadmap)** is resolved by the as-built product. Release 1 shipped everything the earlier document listed as MVP, plus Community, the PDF Study Library, activity tracking and Google Calendar sync. Habits, Goals and Personal Records remain deferred.
 
-**Technical Resolution (Canonical Build Scope):**
-- **Release 1 (MVP):** Auth & Profiles, Life Spaces, Dashboard, Task Management (with subtasks, recurrence, labels), Unified Calendar & Events (time-blocking, conflict detection), Reliable Reminders (In-App + Email/Web Push), Academic Management (Sessions, Semesters, Courses, Class Timetable, Assignments), Project Management (Projects, Milestones, Kanban/List), Basic Notes (linked to courses/projects/tasks), Settings/Preferences, and **NOVA Assistant v1** (Read + Recommend/Approve + low-risk Execute for NL task creation, daily planning, and smart rescheduling).
-- **Release 2 (Personal OS Expansion):** Habits & Routines, Goals & Personal Development, Personal Information & Life Management (Important dates, subscriptions, contacts, checklists), Richer Knowledge Base (Notebooks, attachments), and Weekly Review automation.
-- **Release 3 (Integrations & Optimization):** Two-way Google Calendar synchronization, Mobile PWA refinements, Advanced push notifications, and performance hardening.
-- **Release 4 (Commercial Multi-User SaaS):** Public onboarding, workspace/billing infrastructure (Stripe), usage quotas/tiering for NOVA, and multi-user analytics.
+**Current build state:**
+- **Release 1 (shipped):** Auth & Profiles, Life Spaces, Dashboard, Tasks (subtasks, recurrence, labels, list/board), Unified Calendar (time-blocking, conflict detection), Reminders (in-app + email + Web Push + background cron), Academics (sessions, semesters, courses, timetable, assignments, exams), Projects (board/list, milestones), Notes (search, links, attachments), PDF Study Library, Daily Activity tracking, Community (friends, groups, direct chat, calls, class rooms, materials), Settings/Preferences, Google Calendar two-way sync, and **NOVA Assistant** (read, propose, approve, direct low-risk execute, undo).
+- **Release 2 (deferred):** Habits & Routines, Goals, Personal Information & Life Management, richer knowledge base, weekly review automation.
+- **Release 3 (partially shipped):** Google Calendar two-way sync is implemented; PWA polish and advanced push remain hardening work.
+- **Release 4 (future):** Public onboarding, billing infrastructure, usage tiers and multi-user analytics. No payments exist in the app today.
+
+**Launch state:** code, schema and hardening are complete in the repository; the live database migrations, two-account RLS test and external credentials are still outstanding.
 
 ---
 
 ## 2. System Architecture
 
 ### 2.1 High-Level Architecture (Modular Monolith)
-NIVORA will be built as a **Modular Monolith** inside a single Next.js (App Router) TypeScript codebase backed by Supabase (PostgreSQL, Auth, Storage, Vault) and a durable background job runner.
+NIVORA is built as a **Modular Monolith** inside a single Next.js (App Router) TypeScript codebase backed by Supabase (PostgreSQL, Auth, Storage) plus scheduled Vercel cron for background reminders. OAuth tokens are encrypted at the application layer, not stored in Supabase Vault.
 
 ```mermaid
 flowchart TB
     subgraph Client["Client Layer (Browser / Responsive Web + PWA)"]
-        UI["Next.js App Router UI (React, Tailwind, shadcn/ui)"]
+        UI["Next.js App Router UI (React, Tailwind)"]
         Cal["FullCalendar View"]
-        State["Zustand (UI State) + Server State Cache"]
+        State["Zustand (UI State)"]
         SW["Service Worker (Web Push Receiver)"]
     end
 
@@ -43,11 +44,11 @@ flowchart TB
         API["REST API (/api/v1/*) & Server Actions"]
         Val["Zod Request/Schema Validation"]
         subgraph Modules["Domain Modules (src/modules/*)"]
-            M_Core["Auth, Profiles, Spaces"]
+            M_Core["Auth, Profiles, Spaces, Activity"]
             M_Tasks["Tasks, Recurrence, Projects"]
             M_Cal["Calendar & Conflict Engine"]
-            M_Acad["Academics (Courses, Timetables, Assignments)"]
-            M_Notes["Notes, Habits, Goals, Life Records"]
+            M_Acad["Academics, Study Library, Notes"]
+            M_Com["Community, Chat & Calls"]
             M_NOVA["NOVA Orchestrator & Tool Registry"]
             M_Sync["GCal Sync Service"]
         end
@@ -56,18 +57,19 @@ flowchart TB
     subgraph Data["Data & Security Layer (Supabase)"]
         PG[("PostgreSQL + RLS")]
         Auth["Supabase Auth (JWT)"]
-        Vault["Supabase Vault / Encrypted Secrets"]
+        Vault["AES-256-GCM Encrypted OAuth Tokens"]
         Storage["Supabase Storage (Attachments)"]
     end
 
-    subgraph Async["Background Jobs & Workers"]
-        Queue["Durable Job Queue (Inngest / Trigger.dev or pg_cron + Edge Functions)"]
+    subgraph Async["Background Jobs"]
+        Queue["Vercel Cron → /api/v1/notifications/dispatch"]
     end
 
     subgraph External["External Services"]
-        OpenAI["OpenAI API (Structured Tool Calling)"]
-        GCal["Google Calendar API (Phase 3)"]
+        Gemini["Google Gemini API (Structured Tool Calling)"]
+        GCal["Google Calendar API (Two-Way Sync)"]
         Push["Web Push (VAPID) & Email (Resend)"]
+        Live["Supabase Realtime (Private Call Topics)"]
     end
 
     UI --> API
@@ -76,9 +78,10 @@ flowchart TB
     Modules --> PG
     API --> Auth
     M_Sync --> Vault
-    M_Notes --> Storage
-    M_NOVA --> OpenAI
+    M_Acad --> Storage
+    M_NOVA --> Gemini
     M_Sync --> GCal
+    M_Com --> Live
     Queue --> Modules
     Queue --> Push
     Push --> SW
@@ -89,36 +92,39 @@ flowchart TB
 | Layer | Choice | Engineering Rationale |
 | :--- | :--- | :--- |
 | **Framework** | Next.js 15+ (App Router), TypeScript (strict) | Unified frontend + server API/actions, SSR for fast dashboard loads, zero-config Vercel deployment. |
-| **UI & Styling** | Tailwind CSS + `shadcn/ui` + Lucide icons | Dark-first token system (`class="dark"` default), accessible Radix primitives, rapid consistent UI. |
-| **Calendar UI** | FullCalendar (`@fullcalendar/react`) | Native Day/Week/Month views, drag-and-drop, external event dragging (task-to-calendar time-blocking). |
-| **Client State** | Zustand (ephemeral UI/drawer/filter state) + TanStack Query (or RSC + optimistic mutations) | Prevents mixing server-cached entities with local UI state (active view, NOVA drawer open/closed). |
-| **Validation** | Zod | Shared validation schemas across forms, API boundaries, DB JSONB payloads, and NOVA tool arguments. |
-| **Database & Auth** | Supabase PostgreSQL + Supabase Auth + RLS | Relational integrity for cross-linked entities (courses -> assignments -> tasks -> events), database-enforced tenant isolation via `auth.uid()`. |
-| **Background Jobs** | **Trigger.dev or Inngest** (recommended over raw Vercel Cron) | Vercel serverless functions cannot hold long-lived timers. A durable queue guarantees minute-level reminder delivery, retries, backoff, and GCal sync jobs. |
+| **UI & Styling** | Tailwind CSS 4 + local UI primitives + Lucide icons | Dark-first token system (`class="dark"` default), small accessible component surface, no heavyweight UI dependency. |
+| **Calendar UI** | FullCalendar (`@fullcalendar/react`) | Native Day/Week/Month views, drag-and-drop, task-to-calendar time-blocking. |
+| **Client State** | Zustand for ephemeral UI state; server data fetched through `/api/v1/*` and React Server Components | Keeps server entities out of global UI stores; no extra query library is bundled. |
+| **Validation** | Zod 4 | Shared validation schemas across forms, API boundaries, DB JSONB payloads, and NOVA tool arguments. |
+| **Database & Auth** | Supabase PostgreSQL + Supabase Auth + RLS | Relational integrity for cross-linked entities, database-enforced tenant isolation via `auth.uid()`. |
+| **Background Jobs** | Vercel Cron + secret-protected Next.js worker (`GET /api/v1/notifications/dispatch`) | The worker runs on a schedule without a browser session, verifies `CRON_SECRET` in constant time, and uses the server-only service-role client scoped by `user_id`. A platform with a higher cron frequency can call the same endpoint. |
 | **Notifications** | Web Push (VAPID) + In-App Realtime/Polling + Transactional Email (Resend) | Ensures reminders deliver even when the app tab is closed. |
-| **AI Provider** | Google Gemini API (`@google/genai`, default `gemini-2.5-flash` via `GEMINI_API_KEY`) | Fast structured outputs and native function calling with deterministic tool verification. |
+| **AI Provider** | Google Gemini API (`@google/genai`, default `gemini-2.5-flash` via `GEMINI_API_KEY`) | Structured outputs and function calling with deterministic tool verification, a request timeout, and daily/monthly budgets. |
 
 ### 2.3 Codebase Module Structure
 Enforce strict module boundaries so domain logic lives in server services—never inside React components or raw API route handlers:
 
 ```text
 src/
-├── app/                      # Next.js App Router pages & /api/v1/* route handlers
-├── components/               # Shared UI primitives (shadcn/ui), layout shell, NOVA drawer
-├── lib/                      # DB client, auth helpers, encryption, logging, date/tz utils
+├── app/                      # App Router pages and /api/v1/* route handlers
+├── components/               # Shell, feature UI, shared UI primitives, NOVA drawer
+├── lib/                      # Supabase clients, env, crypto, API responses, rate limits, demo data
 └── modules/
-    ├── spaces/               # life_spaces CRUD & defaults
-    ├── tasks/                # tasks, subtasks, labels, recurrence expansion
-    ├── calendar/             # events, unified calendar projection, conflict detection
-    ├── academics/            # sessions, semesters, courses, class_sessions, assignments, exams
-    ├── projects/             # projects, milestones, progress rollup
-    ├── notes/                # notebooks, notes, polymorphic note_links, attachments
-    ├── habits/               # (R2) habits, logs, streaks, routines
-    ├── goals/                # (R2) goals, milestones, progress links
-    ├── life-records/         # (R2) important_dates, subscriptions, contacts, checklists
-    ├── notifications/        # reminders, delivery dispatcher, push subscriptions
-    ├── ai-nova/              # orchestrator, context builder, tool definitions, proposals, undo
-    └── integrations/gcal/    # (R3) OAuth, incremental sync, conflict handler
+    ├── spaces/               # life_spaces CRUD, seeds, daily activity
+    ├── tasks/                # tasks, subtasks, labels, recurrence
+    ├── calendar/             # events, unified projection, conflict detection
+    ├── academics/            # sessions, semesters, courses, timetable, assignments, exams
+    ├── projects/             # projects, milestones, progress
+    ├── notes/                # notes, links, search
+    ├── study/                # PDF extraction, study generation, local fallback
+    ├── activity/             # daily movement totals and step detection
+    ├── attachments/          # private storage upload/download
+    ├── community/            # friends, groups, rooms, materials, chat, call authorization
+    ├── notifications/        # reminders, transports, inbox, dispatch worker
+    ├── preferences/          # scheduling, quiet hours, theme, timezone
+    ├── profile/              # profile and role updates
+    ├── ai-nova/              # orchestrator, tools, proposals, history, undo
+    └── integrations/gcal/    # OAuth, encrypted tokens, two-way sync
 ```
 
 ---
@@ -126,7 +132,7 @@ src/
 ## 3. Authentication, Security & Multi-Tenancy Readiness
 
 ### 3.1 Identity & Row-Level Security (RLS)
-Even during single-user personal deployment, **every domain table MUST contain a non-null `user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE`**.
+Even during single-user personal deployment, **every user-owned domain table MUST contain a non-null user reference** (`user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE`, or explicit participant/owner columns on relational tables such as friendships and memberships).
 
 - **RLS Enforcement:** Enable `ALTER TABLE <table_name> ENABLE ROW LEVEL SECURITY;` on every table.
 - **Standard Policy Template:**
@@ -142,10 +148,19 @@ Even during single-user personal deployment, **every domain table MUST contain a
   - Background workers (e.g., reminder dispatcher, GCal webhook handler) using `SUPABASE_SERVICE_ROLE_KEY` must explicitly scope every query by `user_id` and never expose the service role key to client bundles.
 
 ### 3.2 Secret & Token Protection
-- OAuth `access_token` and `refresh_token` in `calendar_connections` must be encrypted at rest using **AES-256-GCM** with an application-level key (or stored in **Supabase Vault**), never stored in plaintext columns.
-- OpenAI API keys and VAPID private keys stay strictly server-side.
+- OAuth `access_token` and `refresh_token` in `calendar_connections` are encrypted at rest using **AES-256-GCM** with an application-level key (`TOKEN_ENCRYPTION_KEY`), never stored in plaintext columns.
+- The app fails closed when the encryption key is missing or shorter than 32 characters. Tokens written while the key was absent must be treated as readable; revoke them and have users reconnect.
+- Gemini, VAPID, Resend, cron and service-role keys stay strictly server-side.
+- Raw database, storage, OAuth and provider error messages are logged server-side and replaced with safe client messages.
 
-### 3.3 Future SaaS Transition Path
+### 3.3 Fail-Closed Configuration and Demo Mode
+- Production without real Supabase configuration returns `503 SETUP_REQUIRED` from APIs and redirects pages to `/login`; it never falls back to a shared demo identity.
+- Demo mode requires an explicit `NEXT_PUBLIC_DEMO_MODE=true` and is hard-disabled when `NODE_ENV=production`.
+- Redirect targets are validated, so `next` parameters cannot send users off-site.
+- Security headers include CSP, HSTS, frame protection, nosniff, referrer policy and a permissions policy.
+- AI calls are rate-limited per minute and capped by atomic daily/monthly budgets; Gemini requests have a configurable timeout and a deterministic fallback.
+
+### 3.4 Future SaaS Transition Path
 - Introduce a `workspaces` / `workspace_members` abstraction only if collaborative/team features are added in Release 4; for individual SaaS accounts, `user_id`-scoped RLS already supports thousands of isolated users with zero schema rewrite.
 - Add `subscription_tier` and `ai_usage_quotas` to `profiles` / `billing_accounts` in Release 4 without breaking existing tables.
 
@@ -205,17 +220,26 @@ erDiagram
     ai_conversations ||--o{ ai_messages : contains
     ai_conversations ||--o{ ai_proposals : generates
     ai_proposals ||--o{ ai_actions : executes
+
+    profiles ||--o{ community_friendships : participates
+    profiles ||--o{ community_group_members : joins
+    community_groups ||--o{ community_rooms : hosts
+    community_rooms ||--o{ community_room_participants : has
+    community_groups ||--o{ community_materials : shares
+    community_groups ||--o{ community_messages : contains
+    profiles ||--o{ study_documents : owns
+    profiles ||--o{ daily_activities : owns
 ```
 
 ### 4.3 Core Database Tables (PostgreSQL)
 
-All tables include `id UUID PRIMARY KEY DEFAULT gen_random_uuid()`, `user_id UUID NOT NULL`, `created_at TIMESTAMPTZ NOT NULL DEFAULT now()`, `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()`.
+All user-owned tables include `id UUID PRIMARY KEY DEFAULT gen_random_uuid()`, `user_id UUID NOT NULL`, `created_at TIMESTAMPTZ NOT NULL DEFAULT now()` and `updated_at TIMESTAMPTZ NOT NULL DEFAULT now()`. Relational community tables use explicit participant columns (`requester_id`, `addressee_id`, `owner_id`, `host_id`) in place of a single `user_id`.
 
 #### A. Identity, Preferences & Life Spaces
 | Table | Key Columns & Types | Notes / Constraints |
 | :--- | :--- | :--- |
 | `profiles` | `id` (PK, FK `auth.users.id`), `full_name` TEXT, `avatar_url` TEXT, `timezone` TEXT (IANA, e.g. `'Africa/Lagos'`), `onboarding_completed` BOOL | Created via DB trigger on `auth.users` insert. |
-| `user_preferences` | `user_id` (UNIQUE), `theme` TEXT (`'dark'`), `week_starts_on` INT (0-6), `work_day_start` TIME, `work_day_end` TIME, `default_reminder_minutes` INT, `nova_mode` TEXT (`'assistant'` \| `'manual'`), `nova_auto_create_simple_tasks` BOOL, `nova_auto_reschedule` BOOL, `quiet_hours_start` TIME, `quiet_hours_end` TIME | Controls NOVA autonomy and scheduling constraints. |
+| `user_preferences` | `user_id` (UNIQUE), `theme` TEXT (`'dark'`), `week_starts_on` INT (0-6), `work_day_start` TIME, `work_day_end` TIME, `default_reminder_minutes` INT, `nova_mode` TEXT (`'assistant'` \| `'manual'`), `nova_auto_create_simple_tasks` BOOL, `nova_auto_reschedule` BOOL, `quiet_hours_start` TIME, `quiet_hours_end` TIME, `height_cm` NUMERIC, `weight_kg` NUMERIC, `daily_step_goal` INT | Controls NOVA autonomy, scheduling constraints, quiet hours and activity estimates. |
 | `life_spaces` | `user_id`, `name` TEXT, `slug` TEXT, `color_hex` TEXT, `icon` TEXT, `is_default` BOOL, `sort_order` INT | Seeded defaults: Academic, Personal, Career/Professional, Health & Spiritual. |
 
 #### B. Tasks, Labels & Reminders (MVP)
@@ -225,7 +249,7 @@ All tables include `id UUID PRIMARY KEY DEFAULT gen_random_uuid()`, `user_id UUI
 | `subtasks` | `user_id`, `task_id` FK `tasks.id` ON DELETE CASCADE, `title` TEXT, `is_completed` BOOL, `sort_order` INT | Lightweight checklist items inside a task. |
 | `labels` | `user_id`, `name` TEXT, `color_hex` TEXT | `UNIQUE (user_id, name)`. |
 | `task_labels` | `user_id`, `task_id` FK, `label_id` FK | Composite PK `(task_id, label_id)`. |
-| `reminders` | `user_id`, `target_type` ENUM (`task`, `event`, `assignment`, `exam`), `target_id` UUID, `remind_at` TIMESTAMPTZ, `channel` ENUM (`in_app`, `web_push`, `email`), `status` ENUM (`pending`, `queued`, `sent`, `dismissed`, `failed`), `idempotency_key` TEXT UNIQUE, `sent_at` TIMESTAMPTZ | Partial index on `(status, remind_at) WHERE status = 'pending'`. |
+| `reminders` | `user_id`, `target_type` ENUM (`task`, `event`, `assignment`, `exam`), `target_id` UUID, `remind_at` TIMESTAMPTZ, `channel` ENUM (`in_app`, `web_push`, `email`), `status` ENUM (`pending`, `queued`, `sent`, `dismissed`, `failed`), `idempotency_key` TEXT UNIQUE, `sent_at` TIMESTAMPTZ | Partial index on `(status, remind_at) WHERE status = 'pending'`; `queued` retries use the same `remind_at` filter. |
 | `push_subscriptions` | `user_id`, `endpoint` TEXT, `p256dh` TEXT, `auth_secret` TEXT, `user_agent` TEXT | Stores browser Web Push subscriptions. |
 
 #### C. Calendar & Events (MVP)
@@ -263,11 +287,25 @@ All tables include `id UUID PRIMARY KEY DEFAULT gen_random_uuid()`, `user_id UUI
 | `ai_proposals` | `user_id`, `conversation_id` FK, `proposal_type` ENUM (`daily_plan`, `reschedule`, `project_breakdown`, `bulk_mutation`), `summary` TEXT, `operations` JSONB, `conflict_report` JSONB, `status` ENUM (`pending`, `approved`, `rejected`, `partially_applied`, `expired`), `expires_at` TIMESTAMPTZ | Holds staged recommendations waiting for user approval. |
 | `ai_actions` | `user_id`, `conversation_id` FK, `proposal_id` FK (nullable), `action_type` TEXT, `target_table` TEXT, `target_id` UUID, `before_state` JSONB, `after_state` JSONB, `permission_level` ENUM (`read`, `recommend`, `execute`), `is_reverted` BOOL DEFAULT false, `reverted_at` TIMESTAMPTZ | Immutable audit log + 1-click Undo snapshot store. |
 
-#### G. Personal OS Expansion & External Sync (Release 2 & 3)
-- **Habits & Routines (R2):** `habits` (`frequency_type`, `target_days`, `routine_slot` [`morning`, `evening`, `anytime`]), `habit_logs` (`habit_id`, `log_date`, `completed`), `routines`, `routine_items`.
-- **Goals (R2):** `goals` (`horizon` [`short_term`, `long_term`], `target_date`, `status`), `goal_links` (`goal_id`, `target_type` [`project`, `task`, `habit`], `target_id`).
-- **Life Records (R2):** `important_dates` (`title`, `event_date`, `recur_annually`, `category`), `subscriptions` (`name`, `amount`, `currency`, `billing_cycle`, `next_renewal_date`), `contacts` (`name`, `relationship`, `email`, `phone`, `notes`), `personal_checklists` + `checklist_items`.
-- **Google Calendar Integration (R3):** `calendar_connections` (`provider`, `account_email`, `encrypted_access_token`, `encrypted_refresh_token`, `token_expires_at`, `sync_enabled`), `calendar_sync_records` (`connection_id`, `local_entity_type`, `local_entity_id`, `external_calendar_id`, `external_event_id`, `sync_token`, `etag`, `sync_status`, `last_synced_at`).
+#### G. Community, Study and Activity (Shipped)
+| Table | Key Columns & Types | Notes / Constraints |
+| :--- | :--- | :--- |
+| `profiles.role` | `role` TEXT (`student` \| `teacher`) | Captured at sign-up, editable in Settings, constrained by a CHECK. |
+| `community_friendships` | `requester_id`, `addressee_id`, `status` TEXT CHECK (`pending`, `accepted`), UNIQUE pair, self-friendship blocked | A pending request becomes accepted; declining or removing deletes the row. Participants are frozen by policy. |
+| `community_groups` | `owner_id`, `name`, `description` | One owner per group; creation restricted to authenticated users. |
+| `community_group_members` | `group_id`, `user_id`, `role` TEXT CHECK (`owner`, `member`) | Membership is explicit; leaving/removal deletes the row. |
+| `community_rooms` | `host_id`, `title`, `description`, `course_code`, `status` TEXT CHECK (`scheduled`, `live`, `ended`), `starts_at`, `ended_at` | Creation restricted to teacher profiles; ended rooms cannot be joined. |
+| `community_room_participants` | `room_id`, `user_id`, `joined_at` | Composite PK `(room_id, user_id)`; private Realtime call topics authorize against participation or host status. |
+| `community_materials` | `owner_id`, `group_id` or `room_id`, `title`, `description`, `url` | Exactly one of group/room; readable only by members/participants; URLs restricted to `http(s)`. |
+| `community_messages` | `sender_id`, exactly one of `group_id`, `room_id`, `direct_user_id`, `body` (1–2000 chars) | Group chat, room chat and direct 1:1 chat with participant checks. |
+| `study_documents` | `user_id`, `title`, `file_name`, `mime_type`, `size_bytes`, `page_count`, `text_length`, `storage_path`, `extracted_text`, `status`, `error_message` | PDFs up to 20 MB; text-based PDFs only; private storage path per user. |
+| `daily_activities` | `user_id`, `activity_date`, `steps`, `distance_meters`, `active_energy_kcal`, `active_minutes` | One row per user per day; height, weight and step goal live on `user_preferences`. |
+
+#### H. Personal OS Expansion (Release 2) and Google Calendar (Shipped)
+- **Habits & Routines (R2):** planned `habits`, `habit_logs`, `routines`, `routine_items`.
+- **Goals (R2):** planned `goals`, `goal_links`.
+- **Life Records (R2):** planned `important_dates`, `subscriptions`, `contacts`, `personal_checklists`, `checklist_items`.
+- **Google Calendar (shipped):** `calendar_connections` stores the provider account, encrypted access/refresh tokens, expiry, `sync_enabled`, `target_calendar_id`, `sync_token`, `last_synced_at` and `last_sync_error`; `calendar_sync_records` maps local entities to external calendars/events with a unique `(connection_id, local_entity_type, local_entity_id)` index.
 
 ---
 
@@ -282,29 +320,36 @@ The Calendar Engine exposes `getUnifiedCalendarRange(userId, startAt, endAt, tim
    - Queries `tasks` with `due_at` in `[startAt, endAt]` (returned as deadline markers, not blocking time unless time-blocked in `events`).
 2. **Deterministic Conflict Detection (`detectConflicts`):**
    - Never delegated to the LLM.
-   - Given a proposed `[start, end]` interval (or batch of proposed blocks), runs an $O(N \log N)$ sweep-line overlap check against all `is_busy = true` events, projected `class_sessions`, and `examinations`.
-   - Returns exact colliding item IDs, titles, and overlap minutes.
+   - Given a proposed `[start, end]` interval, runs a linear interval-overlap scan against all `is_busy = true` events, projected `class_sessions`, and `examinations`. Adjacent blocks do not conflict.
+   - Supports excluding the record being edited by id or source id.
+   - Returns exact colliding item IDs, titles, overlap minutes and the conflicting interval.
 
 ### 5.2 Recurrence & Rescheduling Engine
 - **Recurrence Standard:** All recurring tasks and events store RFC 5545 `RRULE` strings (e.g., `FREQ=WEEKLY;BYDAY=MO,WE,FR`).
-- **Task Completion Behavior:** When a recurring task is marked `completed`, the service computes the next occurrence from the `RRULE` and atomically creates the next `tasks` row (linking `recurrence_parent_id`), preserving history on the completed instance.
+- **Task Completion Behavior:** When a recurring task is marked `completed`, the service computes the next occurrence from the `RRULE` and creates the next `tasks` row (linking `recurrence_parent_id`), copying labels and resetting subtasks. The two writes are separate statements, not a single database transaction, so the next instance is created only after the completion write succeeds.
 - **Smart Rescheduling Rules:**
   - Candidate pool: tasks with `status IN ('upcoming', 'in_progress')` and `due_at < now()` (or incomplete tasks from yesterday).
   - Available slots: `[work_day_start, work_day_end]` minus busy blocks minus configurable buffer (default 10 min).
   - Prioritization sort: `urgent > high > medium > low`, then earliest `due_at`, then `estimated_minutes`.
 
-### 5.3 Reliable Reminder & Notification Pipeline
-- **Scheduling:** Whenever a task (`due_at`), event (`start_at`), or exam is created/updated with reminder offsets (e.g., `-15m`, `-1h`, `-1d`), the domain service upserts rows into `reminders` with deterministic `idempotency_key` (`{target_type}:{target_id}:{offset}`).
-- **Dispatch Worker:**
-  - A background job runs every 60 seconds (or scheduled delayed jobs via Trigger.dev/Inngest) querying `reminders WHERE status = 'pending' AND remind_at <= now() + interval '1 minute' FOR UPDATE SKIP LOCKED`.
-  - Respects `user_preferences.quiet_hours` unless priority is `urgent` or reminder is for an `event` starting within 1 hour.
-  - Delivers via configured channel (`in_app` toast/bell, `web_push` via Web Push API, `email` via Resend), updates `status = 'sent'`, and retries transient failures with exponential backoff (up to 3 attempts).
+### 5.3 Reliable Reminder & Notification Pipeline (As Built)
+- **Scheduling:** Whenever a task, event, assignment or exam is created/updated with a reminder offset (default 15 minutes), the domain service upserts a deterministic `reminders` row keyed by `{target_type}:{target_id}:{channel}:{offset_minutes}`. Re-scheduling the same reminder updates its time rather than duplicating it.
+- **Dispatch worker:** `GET /api/v1/notifications/dispatch` is called by the Vercel cron in `vercel.json` every five minutes. It requires `Authorization: Bearer CRON_SECRET`, compared in constant time. Without the service-role key it returns `503 SETUP_REQUIRED`; it never pretends success.
+- **No user session:** The worker uses `createSupabaseAdminClient()` and filters every query by `user_id`, because the service-role client bypasses RLS. It must never call the signed-in cookie client.
+- **Selection:** The worker reads `user_ids` with due reminders, then for each user selects `status IN ('pending', 'queued')` and `remind_at <= now() + 1 minute`, limited to 100 rows per user.
+- **Quiet hours:** Non-in-app reminders that fall inside quiet hours are stored as `queued` and retried on the next worker run. In-app reminders still deliver. Quiet hours and timezone come from `user_preferences`.
+- **Claiming:** A reminder is claimed by `UPDATE ... SET status = 'sent', sent_at = now()` with an `id IN ('pending','queued')` guard, so overlapping workers cannot send the same reminder twice.
+- **Delivery:** `in_app` needs no external delivery. `web_push` uses VAPID subscriptions and removes `404`/`410` endpoints. `email` uses Resend and reads the address from the Supabase auth record, since `public.profiles` has no email column. Missing credentials produce a logged skip, not an error.
+- **Failure state:** A failed push or email send marks the reminder `failed`. The only automatic retry path today is the quiet-hours `queued` state; there is no exponential-backoff queue.
+- **Observability:** The cron response returns `users`, `user_ids`, `dispatched`, `deferred` and `stalled`. A user selected as due but producing zero progress logs `reminder.worker_no_progress`, which catches a silent RLS or filter mismatch.
+- **Deployment constraint:** Vercel plans that do not allow five-minute cron can call the same endpoint from an external scheduler; the endpoint contract does not change.
 
-### 5.4 Google Calendar Sync Strategy (Release 3)
-- **Canonical Rule:** NIVORA works 100% offline/disconnected from Google Calendar.
-- **Inbound Sync:** Uses Google Calendar `events.list` with `syncToken` + Google Push Notifications (`watch` webhook) into `/api/v1/webhooks/gcal`. External events are written with `source_type = 'gcal_external'` (read-only or clearly badged).
-- **Outbound Sync:** NIVORA `events` and `class_sessions` optionally push to a dedicated `"NIVORA"` secondary Google Calendar (prevents polluting the user's primary calendar and simplifies loop prevention via `extendedProperties.private.nivoraId`).
-- **Conflict Policy:** If an event is modified on both sides between syncs, compare `updated_at` vs Google `updated`; if ambiguous on a user-owned NIVORA event, flag a sync conflict banner rather than silently overwriting user data.
+### 5.4 Google Calendar Sync Strategy (Shipped)
+- **Canonical Rule:** NIVORA works fully without Google Calendar connected.
+- **Inbound Sync:** Uses Google Calendar `events.list` with `syncToken` where possible. External events are written with `source_type = 'gcal_external'` and remain clearly separated from NIVORA-owned records.
+- **Outbound Sync:** NIVORA events and class sessions push to the configured target calendar (`target_calendar_id`, default `primary`). Sync records map local entities to external events so updates do not create duplicates.
+- **Conflict Policy:** If an event changed on both sides between syncs, NIVORA flags a sync conflict instead of silently overwriting user data. `last_sync_error` and `last_synced_at` are stored on the connection.
+- **Secrets:** OAuth tokens are encrypted with AES-256-GCM; sync work uses the signed-in user's server client for user-triggered syncs.
 
 ---
 
@@ -318,20 +363,23 @@ Per `NIVORA_PRD.md` Section 6, 8, and 18:
 
 ### 6.2 Execution Pipeline
 1. **Context Assembly (Bounded Token Budget):**
-   - On each turn, server-side Context Builder injects a compact JSON snapshot (~1,500–2,500 tokens): current local date/time + IANA timezone, user's `life_spaces`, active `courses` (codes + IDs), today's busy blocks, overdue/today tasks count, and `user_preferences.nova_mode`.
-   - Deep history or full notes are retrieved on demand via Read tools—never stuffed unconditionally into the system prompt.
-2. **Permission & Policy Gate:**
-   - **Tier 1 — Read Tools** (auto-run): `search_tasks`, `get_calendar_range`, `get_free_slots`, `list_courses`, `list_projects`, `search_notes`, `get_weekly_summary`.
-   - **Tier 2 — Propose / Recommend Tools** (always staged as `ai_proposals`, requires explicit user click "Approve" or "Approve Selected"): `propose_daily_plan`, `propose_reschedule`, `propose_project_breakdown`, `propose_bulk_update`.
-   - **Tier 3 — Direct Execute Tools** (logged to `ai_actions` with Undo): `create_task`, `create_event`, `complete_task`.
-     - *Gate Rule:* `create_task` executes immediately **only if** `user_preferences.nova_auto_create_simple_tasks === true` AND there are no conflicts; otherwise it stages an `ai_proposal` card in the chat UI. Destructive actions (`delete_*`, moving >1 existing event) **always** require explicit confirmation.
+   - On each turn, a server-side context builder injects a compact JSON snapshot: current local date/time + IANA timezone, the working window, open tasks, today's busy blocks, deterministic free slots, and `user_preferences.nova_mode`.
+   - Conversation history is loaded per conversation. Full notes and documents are not stuffed unconditionally into the system prompt.
+2. **Permission & Policy Gate (As Built):**
+   - **Context, not read tools:** a bounded server-side snapshot is injected with the real local time, timezone, working window, open tasks, today's busy blocks and deterministic free slots. NOVA cannot query arbitrary tables.
+   - **Direct execute:** `create_task` creates a real task immediately and writes an `ai_actions` row so it can be undone. `schedule_plan` writes conflict-free time blocks immediately when the user explicitly asks to schedule or time-block.
+   - **Propose:** `propose_schedule` stages an `ai_proposals` row with pending status; nothing is written to the calendar until the user approves.
+   - **Deterministic fallback:** if the model replies with text when a direct schedule was requested, the server schedules from the free slots itself. If Gemini is unavailable, a local assistant produces a grounded deterministic reply.
+   - **Destructive actions:** deleting records and moving several existing commitments are not exposed as NOVA tools.
 3. **Approval & Undo Mechanics:**
-   - Approving an `ai_proposal` executes inside a PostgreSQL transaction: re-runs `detectConflicts` (in case the calendar changed while pending), applies mutations, writes `ai_actions` rows (`before_state`, `after_state`), and marks `ai_proposals.status = 'approved'`.
-   - **Undo (`POST /api/v1/ai/actions/:id/revert`):** Restores `before_state` (or soft-deletes newly created records) if `is_reverted = false`.
+   - Approving a proposal re-runs conflict verification against current busy blocks, applies the operations, writes `ai_actions` rows with before/after state, and marks the proposal approved.
+   - `POST /api/v1/ai/actions/:id/revert` restores the prior state when `is_reverted = false`.
+   - Scheduled blocks trigger Google Calendar sync in the background when a connection is active.
 
 ### 6.3 Prompt Injection & Failure Resilience
-- Untrusted text from external synced Google Calendar event descriptions or pasted note snippets is wrapped in explicit data delimiters and stripped of role directives before entering NOVA's context.
-- If OpenAI returns 429/5xx or times out (>15s), NOVA gracefully informs the user and all manual UI features remain 100% functional.
+- Untrusted text from external synced Google Calendar event descriptions or pasted note snippets is treated as data, not instructions; NOVA only sees a bounded, server-built context snapshot.
+- Gemini requests have a configurable timeout (`GEMINI_REQUEST_TIMEOUT_MS`, default 45 seconds). Rate limits apply per minute, and atomic daily/monthly budgets (`0012_ai_usage.sql`) stop runaway spend.
+- If Gemini returns 429/5xx, times out, or is not configured, the assistant degrades to a grounded deterministic response and every manual feature remains functional. Provider error details are logged, never returned to the client.
 
 ---
 
@@ -351,14 +399,19 @@ Per `NIVORA_PRD.md` Section 6, 8, and 18:
   }
   ```
 
-### 7.2 Core Endpoint Groups (MVP)
-- **Dashboard:** `GET /api/v1/dashboard/today` (single aggregated payload: greeting context, today's tasks, overdue tasks, today's unified schedule, completion metrics, upcoming deadlines, latest NOVA brief).
-- **Tasks:** `GET/POST /api/v1/tasks`, `PATCH/DELETE /api/v1/tasks/:id`, `POST /api/v1/tasks/:id/complete`, `POST /api/v1/tasks/:id/subtasks`.
-- **Calendar:** `GET /api/v1/calendar/unified?start=...&end=...`, `POST/PATCH/DELETE /api/v1/events`, `POST /api/v1/calendar/check-conflicts`, `POST /api/v1/tasks/:id/time-block`.
-- **Academics:** `CRUD /api/v1/academics/sessions`, `/semesters`, `/courses`, `/courses/:id/timetable`, `/courses/:id/assignments`, `/courses/:id/exams`.
-- **Projects & Notes:** `CRUD /api/v1/projects`, `/projects/:id/milestones`, `CRUD /api/v1/notes` (with `?q=` full-text search).
-- **Reminders & Push:** `POST /api/v1/notifications/push-subscribe`, `GET /api/v1/notifications/inbox`, `POST /api/v1/reminders/:id/dismiss`.
-- **NOVA AI:** `POST /api/v1/ai/chat` (streaming SSE), `GET /api/v1/ai/conversations`, `POST /api/v1/ai/proposals/:id/approve`, `POST /api/v1/ai/proposals/:id/reject`, `POST /api/v1/ai/actions/:id/revert`.
+### 7.2 Core Endpoint Groups (As Built)
+- **Dashboard:** `GET /api/v1/dashboard/today`, `GET /api/v1/activity/today`.
+- **Tasks:** `GET/POST /api/v1/tasks`, `PATCH/DELETE /api/v1/tasks/:id`, `POST /api/v1/tasks/:id/complete`, `POST /api/v1/tasks/:id/subtasks`, `POST /api/v1/tasks/:id/time-block`.
+- **Calendar:** `GET /api/v1/calendar/unified`, `POST /api/v1/calendar/check-conflicts`, `GET/POST /api/v1/events`.
+- **Academics:** `/api/v1/academics/sessions`, `/semesters`, `/courses`, `/courses/:id/timetable`, `/courses/:id/assignments`, `/courses/:id/exams`.
+- **Projects, Notes & Study:** `/api/v1/projects`, `/projects/:id/milestones`, `/api/v1/notes`, `/api/v1/study/documents`, `/api/v1/study/generate`.
+- **Attachments:** `GET/POST /api/v1/attachments`, `GET/DELETE /api/v1/attachments/:id`, `GET /api/v1/attachments/:id/download`.
+- **Community:** `/api/v1/community`, `/friends`, `/friends/:id`, `/groups`, `/groups/:id`, `/rooms`, `/rooms/:id`, `/materials`, `/messages`, `/conversations`, `/calls`.
+- **Notifications:** `GET /api/v1/notifications/inbox`, `POST /api/v1/notifications/push-subscribe`, `GET/POST /api/v1/notifications/dispatch`, `POST /api/v1/reminders/:id/dismiss`.
+- **Integrations:** `/api/v1/integrations/gcal/connect`, `/callback`, `/status`, `/sync`, `/disconnect`.
+- **Profile & Settings:** `GET/PATCH /api/v1/profile`, `/api/v1/settings/preferences`, `/api/v1/spaces`.
+- **NOVA AI:** `POST /api/v1/ai/chat` (SSE stream), `GET /api/v1/ai/conversations`, `GET /api/v1/ai/conversations/:id/messages`, `POST /api/v1/ai/proposals/:id/approve`, `POST /api/v1/ai/proposals/:id/reject`, `POST /api/v1/ai/actions/:id/revert`.
+- **Health:** `GET /api/v1/health` reports database, AI, push and email configuration without exposing secrets.
 
 ### 7.3 Frontend UX & Design System Requirements
 - **Theme:** Dark by default (`#09090B` / zinc-950 surface hierarchy, crisp 1px borders, high-contrast semantic space badges, optional light mode toggle in Settings).
@@ -366,7 +419,7 @@ Per `NIVORA_PRD.md` Section 6, 8, and 18:
 - **Dual NOVA Surface:**
   1. Persistent collapsible right-hand drawer (accessible on Dashboard, Calendar, Course Workspace, Projects).
   2. Dedicated `/assistant` full-page workspace for planning sessions, weekly reviews, and inspecting `ai_actions` audit history.
-- **Responsive Breakpoints:** Desktop (`>=1280px`: sidebar + main + optional NOVA drawer), Tablet (`768px–1279px`: collapsible nav), Mobile (`<768px`: bottom tab bar for Today / Tasks / Calendar / NOVA / More).
+- **Responsive Breakpoints:** Desktop (`>=1280px`: sidebar + main + optional NOVA drawer), Tablet (`768px–1279px`: collapsible nav), Mobile (`<768px`: bottom bar with Command Centre / Tasks / Calendar / Academics / Community / More).
 
 ---
 
@@ -379,41 +432,95 @@ Per `NIVORA_PRD.md` Section 6, 8, and 18:
 | Standard CRUD API Latency | `< 200ms` p95 |
 | Unified Calendar Range Query (30-day month) | `< 300ms` p95 |
 | NOVA First-Token Streaming Latency | `< 1.5s` p95 |
-| Reminder Delivery Tolerance | Within `±60s` of `remind_at`; `>= 99.5%` delivery success |
+| Reminder Delivery Tolerance | Within one cron interval (currently five minutes) of `remind_at`; `>= 99.5%` delivery success. A one-minute scheduler would be needed for `±60s`. |
 | Database Backup & Recovery | Supabase Automated Daily Backups + Point-in-Time Recovery (PITR) |
 
-### 8.2 Verification & Testing Strategy
+These remain engineering targets; no production load test has been run yet. The repository build, typecheck, lint, unit suite and audit are green.
+
+### 8.2 Verification & Testing Strategy (Current)
 1. **Unit Tests (Vitest):**
-   - `RRULE` recurrence expansion & DST boundary tests.
-   - `detectConflicts` overlap edge cases (adjacent blocks, all-day events, cancelled `event_exceptions`).
-   - Smart rescheduling slot-packing algorithm.
+   - Recurrence expansion, DST/date helpers and task filters.
+   - Conflict detection and rescheduling edge cases.
+   - Zod update schemas, including the Zod 4 partial-default regression.
+   - Reminder claim/dispatch logic, including the worker's service-role path, queued retries and auth-record email lookup.
+   - Google Calendar mapping and AES-256-GCM token encryption.
+   - Community call authorization and private channel behaviour.
 2. **Database & API Integration Tests:**
-   - Automated **RLS isolation tests** verifying User B cannot read/mutate User A's tasks, notes, courses, or `ai_proposals`.
-   - Transaction rollback tests for `ai_proposals` approval + `ai_actions` revert.
-3. **AI Evaluation Suite (Prompt/Tool Evals):**
-   - Golden test cases covering Journeys B, C, D and Section 7 examples (`"Remind me to complete my BME 303 assignment on Wednesday by 5 PM"` -> verifies correct course resolution, UTC conversion, and no hallucinated dates).
-4. **End-to-End Tests (Playwright):**
-   - Journey A (Add semester + course + lecture timetable -> verify visible on unified calendar).
-   - Journey B (Ask NOVA to plan day -> review proposal card -> approve -> verify time-blocks appear on FullCalendar).
-   - Journey C (Create assignment -> verify single canonical task appears in Tasks + Calendar).
+   - A two-account RLS test is specified but **not yet run against a live database**: User B must fail to read or mutate User A's tasks, notes, courses, proposals and community rows; direct PostgREST calls and signed-out calls must also fail.
+3. **AI Evaluation:**
+   - Deterministic orchestrator tests cover scheduling and fallback behaviour. A live golden-prompt evaluation suite is not automated yet.
+4. **End-to-End Tests:**
+   - Journeys A–G are manually exercised. Playwright coverage is not implemented.
+
+**Verified in the repository:** `npm run typecheck`, `npm run lint`, `npm test` (21 files / 122 tests), `npm run build` and `npm audit` (0 vulnerabilities) all pass. CI runs the same commands on every push, plus Gitleaks secret scanning and Dependabot updates.
 
 ### 8.3 Observability & Metrics Instrumentation
-Emit structured JSON logs and product telemetry events aligned with `NIVORA_PRD.md` Section 15:
+`src/lib/logger.ts` emits structured JSON logs. No external telemetry sink or product-analytics pipeline is wired up yet; the event names below are the logging contract the domain services use.
 - `task.created`, `task.completed` (with `on_time: boolean`)
 - `calendar.conflict_detected`
-- `ai.proposal_created`, `ai.proposal_approved`, `ai.proposal_rejected`, `ai.action_reverted`, plus token cost & latency
-- `reminder.dispatched` / `reminder.failed`
-- `gcal.sync_completed` / `gcal.sync_failed` (Release 3)
+- `ai.proposal_created`, `ai.proposal_approved`, `ai.proposal_rejected`, `ai.action_reverted`, plus token cost and latency
+- `reminder.dispatched`, `reminder.push_failed`, `reminder.email_failed`, `reminder.email_lookup_failed`, `reminder.worker_no_progress`
+- `gcal.sync_completed`, `gcal.sync_failed`
+- `community.call_*` and storage upload failures, with provider detail kept server-side
+
+The health endpoint reports database, Gemini, push and email readiness without exposing credentials.
 
 ---
 
 ## 9. Phased Engineering Delivery Plan
 
-| Phase | Engineering Scope | Exit Criteria |
+| Phase | Engineering Scope | Status / Exit Criteria |
 | :--- | :--- | :--- |
-| **Phase 1: Foundation** | Next.js + Tailwind/shadcn dark design system, Supabase schema & RLS migrations, Auth, `profiles`, `user_preferences`, `life_spaces`, App Shell + `Cmd+K` shell. | Authenticated user lands on dark shell; RLS isolation tests pass; CI lint/typecheck/unit tests green. |
-| **Phase 2: Core Productivity & Academics** | Tasks (subtasks, labels, recurrence), Unified Calendar (FullCalendar + time-blocking + conflict engine), Reminders pipeline (In-App + Web Push/Email), Academic module (Sessions, Semesters, Courses, Timetable projection, Assignments, Exams), Dashboard Command Center. | Journeys A & C work end-to-end; reminders fire reliably within 60s; zero duplicate task/assignment records. |
-| **Phase 3: Projects & Knowledge** | Projects, Milestones, Kanban + List views, Course/Project-linked Notes (Markdown + full-text search + attachments). | MVP non-AI experience 100% usable standalone. |
-| **Phase 4: NOVA AI Assistant** | NOVA Orchestrator, Context Builder, Read/Propose/Execute tools, Approval UI cards, `ai_actions` audit log + Undo, Daily Plan & Smart Rescheduling flows. | Journeys B & D pass; AI eval suite passes with 0 fabricated entities; undo cleanly reverses approved plans. |
-| **Phase 5: Personal OS Expansion (R2)** | Habits & Routines (streaks/history), Goals & Milestones, Personal Info (important dates, subscriptions, contacts, checklists), Weekly Review generator. | Habits, Goals, and Life Records integrated into Dashboard & NOVA context. |
-| **Phase 6: Integrations & SaaS Readiness (R3–R4)** | Two-way Google Calendar sync (`syncToken` + webhooks), mobile PWA polish, load/security audit, multi-user onboarding & billing hooks. | Sync error rate `< 1%`; multi-tenant security review passed. |
+| **Phase 1: Foundation** | Next.js + Tailwind design system, Supabase schema & RLS migrations, Auth, `profiles`, `user_preferences`, `life_spaces`, App Shell + `Cmd/Ctrl+K` capture. | **Complete.** Auth works, RLS is enabled, CI is green. |
+| **Phase 2: Core Productivity & Academics** | Tasks (subtasks, labels, recurrence), Unified Calendar (FullCalendar + time-blocking + conflict engine), Reminders pipeline (in-app + Web Push/Email + cron), Academics (sessions, semesters, courses, timetable projection, assignments, exams), Dashboard. | **Complete.** Journeys A, C and G work end-to-end in the app. |
+| **Phase 3: Projects & Knowledge** | Projects, milestones, board/list views, notes, full-text search, attachments, PDF Study Library. | **Complete.** |
+| **Phase 4: NOVA AI Assistant** | Orchestrator, bounded context, direct and proposed tools, approval cards, `ai_actions` audit log + undo, daily plan and rescheduling. | **Complete.** Journeys B and D pass; deterministic fallback works without a key. |
+| **Phase 5: Personal OS Expansion (R2)** | Habits, Goals, Personal Records, Weekly Review automation. | **Deferred.** Not in the shipped navigation. |
+| **Phase 6: Community & Integrations** | Community friends/groups/rooms/materials/chat/calls, private Realtime topics, Google Calendar two-way sync, mobile polish. | **Complete.** |
+| **Phase 7: Launch Readiness** | Apply migrations to production, two-account RLS test, external credentials, cron plan, live NOVA/email/push/GCal verification, key rotation. | **In progress.** Repository work is complete; environment verification remains. |
+
+---
+
+## 10. Launch Checklist and Remaining Work
+
+### 10.1 Apply the schema
+1. Set `SUPABASE_ACCESS_TOKEN` in `.env.local`, or use the Supabase SQL editor.
+2. Run `npm run db:migrate` (migrations `0001`–`0012`), then `npm run db:verify`.
+3. Confirm `supabase/setup.sql` builds the same schema as the ordered migrations.
+4. Rotate the service-role key after database setup and update the hosting environment.
+
+### 10.2 Prove RLS
+With users A and B:
+- A's JWT must not read or mutate B's tasks, notes, courses, projects, reminders, attachments, study documents, AI conversations, proposals and actions.
+- A must not read B's friendships, groups, rooms, materials or direct messages.
+- Direct PostgREST requests with A's JWT must fail or return zero rows for B's data.
+- Signed-out requests must be rejected.
+- Group/room material access must be limited to members and participants.
+- Save this as a runnable CI test once a local Supabase instance is available.
+
+### 10.3 Configure the environment
+- Supabase URL and anon key.
+- `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` for the reminder worker.
+- `TOKEN_ENCRYPTION_KEY` (32+ characters) before any Google connection.
+- `GEMINI_API_KEY`, optional `GEMINI_MODEL`, `GEMINI_REQUEST_TIMEOUT_MS`, AI budget limits.
+- `RESEND_API_KEY` and `REMINDER_EMAIL_FROM`.
+- VAPID public/private keys and subject.
+- `NEXT_PUBLIC_APP_URL`, Google OAuth client and callback URL.
+- Optional TURN relay for restrictive networks.
+- Supabase Auth redirect URLs, custom SMTP and rate limits.
+- A hosting plan or external scheduler that supports the desired cron frequency.
+
+### 10.4 Verify live behaviour
+- NOVA answers with Gemini and falls back safely when the key is removed.
+- Study generation produces live results and the local fallback still works.
+- A reminder fires with the browser closed, and quiet-hours reminders retry after quiet hours.
+- Email and Web Push arrive on a real device.
+- Google Calendar connects, syncs both directions, and disconnects cleanly.
+- Cross-device sign-in and password reset work.
+- Production without configuration returns `503 SETUP_REQUIRED`, never demo data.
+
+### 10.5 Known non-blocking limitations
+- Reminder retries beyond the quiet-hours `queued` state are not implemented.
+- The queued status is not covered by the original partial reminder index.
+- Playwright and live AI evaluation suites are not automated yet.
+- Habits, goals and personal records remain deferred.
