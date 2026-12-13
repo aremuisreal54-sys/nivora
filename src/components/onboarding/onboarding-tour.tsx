@@ -212,10 +212,10 @@ export function OnboardingTour() {
 
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.2em] text-indigo-300">
+            <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-xs font-bold uppercase tracking-[0.2em] text-indigo-300">
               Welcome tour
             </span>
-            <span className="text-[10px] font-medium tabular-nums text-zinc-500">
+            <span className="text-xs font-medium tabular-nums text-zinc-500">
               {index + 1} / {STEPS.length}
             </span>
           </div>
@@ -237,7 +237,7 @@ export function OnboardingTour() {
             <Icon className="h-7 w-7" />
           </div>
 
-          <p className="mt-4 text-[9px] font-bold uppercase tracking-[0.24em] text-zinc-500">
+          <p className="mt-4 text-xs font-bold uppercase tracking-[0.24em] text-zinc-500">
             {step.kicker}
           </p>
           <h2

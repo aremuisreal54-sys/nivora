@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Open <http://localhost:3000>. With no real credentials, NIVORA starts in **local-demo mode** (`Alex Morgan`, `demo@nivora.app`) and every screen and API is usable out of the box.
+Open <http://localhost:3000>. With no real credentials, set `NEXT_PUBLIC_DEMO_MODE=true` in `.env.local` to start in **local-demo mode** (`Alex Morgan`, `demo@nivora.app`); every screen and API is then usable out of the box. Demo mode is an explicit opt-in and is always disabled in production builds.
 
 > Demo data is held in memory. Restarting the dev server (or a hot reload that re-evaluates the store) resets spaces, tasks, notes, and uploaded study PDFs.
 
@@ -44,8 +44,13 @@ Then apply the SQL migrations in the Supabase SQL editor, **in order**:
 5. `supabase/migrations/0005_community.sql`
 6. `supabase/migrations/0006_grants.sql`
 7. `supabase/migrations/0007_gcal_sync.sql`
+8. `supabase/migrations/0008_community_hardening.sql`
+9. `supabase/migrations/0009_direct_friend_chat.sql`
+10. `supabase/migrations/0010_security_hardening.sql`
+11. `supabase/migrations/0011_private_call_channels.sql`
+12. `supabase/migrations/0012_ai_usage.sql`
 
-All seven are idempotent, so re-running them after a partial setup is safe. You can also paste the combined `supabase/setup.sql` once, or run `npm run db:migrate` after adding a `SUPABASE_ACCESS_TOKEN` (Account → Access Tokens) to `.env.local`; `npm run db:verify` checks the result. For local development, `npm run db:setup:dev` also turns off “Confirm email” so new accounts sign in immediately (re-enable it with custom SMTP before production).
+All twelve are idempotent, so re-running them after a partial setup is safe. You can also paste the combined `supabase/setup.sql` once, or run `npm run db:migrate` after adding a `SUPABASE_ACCESS_TOKEN` (Account → Access Tokens) to `.env.local`; `npm run db:verify` checks the result. For local development, `npm run db:setup:dev` also turns off “Confirm email” so new accounts sign in immediately (re-enable it with custom SMTP before production).
 
 Restart `npm run dev` after changing `.env.local` — Next.js reads it only at server start.
 
@@ -54,6 +59,8 @@ Sign-in, sign-up, password reset, `?next=` redirects, and the signed-in greeting
 ## NOVA and the Study Library
 
 `GEMINI_API_KEY` enables live NOVA replies and richer study material. Without it, NOVA and the Study Library fall back to deterministic, source-grounded local generation, so the core experience still works.
+
+Server-side AI budgets and timeouts protect the Gemini key: `AI_DAILY_REQUEST_LIMIT` (default 200 per user per day), `GEMINI_MONTHLY_REQUEST_LIMIT` (default 3000 deployment-wide per month), and `GEMINI_REQUEST_TIMEOUT_MS` (default 45000). Migration `0012_ai_usage.sql` makes the daily and monthly counters atomic; without it the app falls back to an in-process counter. Also set a budget/quota in Google Cloud as a second line of defence.
 
 `POST /api/v1/ai/chat` streams Server-Sent Events (`status`, `delta`, `proposal`, `action`, `done`) when the request sends `Accept: text/event-stream`; plain JSON clients still receive the complete reply.
 
@@ -87,7 +94,7 @@ Text is extracted per page in Node using `unpdf`. Scanned/image-only PDFs need O
 
 - **Audio and video calls** work inside every study group and class room. Open a conversation and choose **Audio** or **Video**; camera and microphone can be toggled at any point during the call.
 - **1:1 calls** are available from any friend in the People tab. Both people join the same direct channel, so no meeting code is needed.
-- Calls are peer-to-peer WebRTC with a mesh for small groups. Signalling uses Supabase Realtime broadcast when configured, and falls back to a same-device `BroadcastChannel` when it is not, so demo mode still works across browser tabs.
+- Calls are peer-to-peer WebRTC with a mesh for small groups. Signalling uses private Supabase Realtime topics when configured, authorised by `0011_private_call_channels.sql`, and falls back to a same-device `BroadcastChannel` when it is not, so demo mode still works across browser tabs.
 - Everyone sees participant tiles, microphone/camera state and connection status. A free public STUN server handles most home networks. For restrictive networks add a TURN relay with `NEXT_PUBLIC_TURN_URL`, `NEXT_PUBLIC_TURN_USERNAME` and `NEXT_PUBLIC_TURN_CREDENTIAL`.
 - **Teachers and class hosts** can present a slide deck during a live class. Build slides with a title, speaker notes and an optional image (URL or upload), then use previous/next to drive what everyone sees. Group owners can present too; students can always watch the presenter's current slide.
 - Slide decks are stored in the browser per room and broadcast to everyone in the call. Decks are not uploaded to storage, so images should stay under 2 MB.
@@ -134,6 +141,7 @@ Web Push and email are optional. Without their credentials, in-app reminders sti
 ## Troubleshooting
 
 - **Stale `.next` runtime errors** (for example `_webpack_modules_` on `/_not-found`): stop the dev server, delete `.next` and `node_modules/.cache`, then run `npm run dev` again.
+- **Login says "Setup required":** add real Supabase credentials (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`), or set `NEXT_PUBLIC_DEMO_MODE=true` for local development only. Demo mode is ignored in production.
 - **Auth still shows demo mode:** confirm both Supabase variables are real (not placeholders), apply the migrations, and restart the server.
 - **Study generation says "Local study mode":** add a real `GEMINI_API_KEY` and restart; the local fallback is intentional, not an error.
 - **Web push does nothing:** set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, and `VAPID_SUBJECT`, restart, then enable push in Settings. Browsers require HTTPS outside `localhost`.

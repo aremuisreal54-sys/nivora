@@ -124,7 +124,7 @@ function ProgressMeter({ pct, compact = false }: { pct: number; compact?: boolea
       <div
         className={
           compact
-            ? "flex justify-end text-[11px] text-zinc-400"
+            ? "flex justify-end text-xs text-zinc-400"
             : "flex justify-between text-xs text-zinc-400"
         }
       >
@@ -152,7 +152,7 @@ function StatusSelect({
       value={project.status}
       onChange={(e) => onChange(e.target.value as ProjectStatus)}
       aria-label={`Status for ${project.title}`}
-      className={`rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1 text-[11px] text-zinc-200 ${className}`}
+      className={`rounded-lg border border-zinc-800 bg-zinc-900 px-2 py-1 text-xs text-zinc-200 ${className}`}
     >
       {STATUSES.map((status) => (
         <option key={status} value={status}>
@@ -304,7 +304,7 @@ function MilestoneSection({
               </button>
               <div className="flex shrink-0 items-center gap-2">
                 {milestone.due_date && (
-                  <span className="whitespace-nowrap text-[11px] text-zinc-500">
+                  <span className="whitespace-nowrap text-xs text-zinc-500">
                     {milestone.due_date}
                   </span>
                 )}
@@ -446,7 +446,7 @@ function ProjectCard({
         <div className="flex min-w-0 items-center gap-2">
           <Badge>{STATUS_LABELS[project.status]}</Badge>
           {project.due_date && (
-            <span className="truncate text-[11px] text-zinc-500">
+            <span className="truncate text-xs text-zinc-500">
               Due {project.due_date}
             </span>
           )}
@@ -1022,7 +1022,7 @@ export default function ProjectsPage() {
                       {STATUS_LABELS[status]}
                     </h2>
                   </div>
-                  <span className="rounded-md border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[11px] text-zinc-400">
+                  <span className="rounded-md border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-xs text-zinc-400">
                     {columnProjects.length}
                   </span>
                 </div>
@@ -1052,7 +1052,7 @@ export default function ProjectsPage() {
                   <h2 className="text-sm font-semibold text-zinc-200">
                     {STATUS_LABELS[status]}
                   </h2>
-                  <span className="text-[11px] text-zinc-500">
+                  <span className="text-xs text-zinc-500">
                     {rowProjects.length}
                   </span>
                 </div>

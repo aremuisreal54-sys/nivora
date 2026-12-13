@@ -115,7 +115,7 @@ function Metric({
 }) {
   return (
     <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/70 p-3 transition-all duration-200 hover:-translate-y-px hover:border-indigo-500/30">
-      <div className="flex items-center gap-1.5 text-[11px] text-zinc-400">
+      <div className="flex items-center gap-1.5 text-xs text-zinc-400">
         <Icon className={cn("h-3.5 w-3.5", tone)} />
         {label}
       </div>
@@ -123,7 +123,7 @@ function Metric({
         <span key={value} className="nv-pop text-xl font-semibold text-zinc-100">
           {value}
         </span>
-        <span className="text-[10px] text-zinc-500">{unit}</span>
+        <span className="text-xs text-zinc-500">{unit}</span>
       </div>
     </div>
   );
@@ -448,12 +448,12 @@ export function DailyActivityTracker() {
             </Badge>
             <h2 className="text-lg font-semibold text-zinc-100">Daily Movement</h2>
             {saving && (
-              <span className="inline-flex items-center gap-1 text-[11px] text-zinc-400">
+              <span className="inline-flex items-center gap-1 text-xs text-zinc-400">
                 <Save className="h-3 w-3 animate-pulse" /> Saving…
               </span>
             )}
             {!saving && savedAt && (
-              <span className="text-[11px] text-zinc-500">
+              <span className="text-xs text-zinc-500">
                 Saved {savedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
               </span>
             )}
@@ -500,7 +500,7 @@ export function DailyActivityTracker() {
                 >
                   {activity.steps.toLocaleString()}
                 </span>
-                <span className="text-[10px] text-zinc-500">steps today</span>
+                <span className="text-xs text-zinc-500">steps today</span>
               </div>
             </div>
 
@@ -522,7 +522,7 @@ export function DailyActivityTracker() {
                   {profile.daily_step_goal.toLocaleString()}
                 </span>
               </p>
-              <p className="text-[11px] leading-relaxed text-zinc-500">
+              <p className="text-xs leading-relaxed text-zinc-500">
                 Estimates use {profile.weight_kg ?? DEFAULT_WEIGHT_KG} kg ·{" "}
                 {profile.height_cm ?? DEFAULT_HEIGHT_CM} cm.{" "}
                 <Link href="/settings" className="text-indigo-300 hover:underline">
@@ -579,7 +579,7 @@ export function DailyActivityTracker() {
                     <Radio className="h-3.5 w-3.5 text-emerald-300" />
                     {sensorLabel[sensorStatus]}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-zinc-500">
+                  <p className="mt-0.5 text-xs text-zinc-500">
                     {sensorHint[sensorStatus]}
                   </p>
                 </div>
@@ -643,7 +643,7 @@ export function DailyActivityTracker() {
           </div>
 
           {error && (
-            <p className="flex items-start gap-2 rounded-lg border border-rose-500/25 bg-rose-500/10 p-2.5 text-[11px] text-rose-200">
+            <p className="flex items-start gap-2 rounded-lg border border-rose-500/25 bg-rose-500/10 p-2.5 text-xs text-rose-200">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               {error}
             </p>
@@ -683,7 +683,7 @@ export function DailyActivityTracker() {
                       </div>
                       <span
                         className={cn(
-                          "text-[10px]",
+                          "text-xs",
                           isToday ? "text-zinc-200" : "text-zinc-600"
                         )}
                       >

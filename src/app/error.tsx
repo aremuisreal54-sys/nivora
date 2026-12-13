@@ -23,7 +23,7 @@ export default function ErrorPage({
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-500/30 bg-rose-500/10">
           <AlertTriangle className="h-6 w-6 text-rose-300" />
         </div>
-        <p className="mt-5 text-[9px] font-bold uppercase tracking-[0.24em] text-rose-300/80">
+        <p className="mt-5 text-xs font-bold uppercase tracking-[0.24em] text-rose-300/80">
           Something broke
         </p>
         <h1 className="mt-1 text-xl font-semibold tracking-tight text-zinc-100">
@@ -47,7 +47,7 @@ export default function ErrorPage({
           </Link>
         </div>
         {error.digest ? (
-          <p className="mt-4 text-[10px] text-zinc-600">
+          <p className="mt-4 text-xs text-zinc-600">
             Reference: {error.digest}
           </p>
         ) : null}

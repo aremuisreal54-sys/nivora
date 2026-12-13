@@ -91,7 +91,7 @@ export default function ResetPasswordPage() {
             </div>
             <div>
               <div className="text-sm font-semibold tracking-wider">NIVORA</div>
-              <div className="text-[11px] text-zinc-500">
+              <div className="text-xs text-zinc-500">
                 Personal Operating System
               </div>
             </div>
@@ -181,7 +181,7 @@ export default function ResetPasswordPage() {
             </form>
           )}
 
-          <div className="flex items-center gap-2 text-[11px] text-zinc-500">
+          <div className="flex items-center gap-2 text-xs text-zinc-500">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
             Your password is encrypted by Supabase Auth.
           </div>

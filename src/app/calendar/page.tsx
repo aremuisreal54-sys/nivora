@@ -157,7 +157,7 @@ function renderGoogleEventContent(arg: EventContentArg) {
 
   return (
     <div
-      className="flex h-full w-full flex-col overflow-hidden rounded-[5px] px-1.5 py-0.5 text-[11px] leading-tight"
+      className="flex h-full w-full flex-col overflow-hidden rounded-[5px] px-1.5 py-0.5 text-xs leading-tight"
       style={{
         borderLeft: `3px solid ${meta.color}`,
         backgroundColor: meta.bg,
@@ -165,14 +165,14 @@ function renderGoogleEventContent(arg: EventContentArg) {
     >
       <div className="flex items-center gap-1 truncate font-medium text-zinc-100">
         {arg.timeText ? (
-          <span className="shrink-0 text-[10px] font-normal text-zinc-300">
+          <span className="shrink-0 text-xs font-normal text-zinc-300">
             {arg.timeText}
           </span>
         ) : null}
         <span className="truncate">{arg.event.title}</span>
       </div>
       {location ? (
-        <div className="truncate text-[10px] text-zinc-400">{location}</div>
+        <div className="truncate text-xs text-zinc-400">{location}</div>
       ) : null}
     </div>
   );
@@ -696,7 +696,7 @@ export default function CalendarPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-7 gap-y-1 text-center text-[10px] text-zinc-500">
+              <div className="grid grid-cols-7 gap-y-1 text-center text-xs text-zinc-500">
                 {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
                   <div key={i}>{d}</div>
                 ))}
@@ -712,7 +712,7 @@ export default function CalendarPage() {
                       type="button"
                       onClick={() => jumpToDate(cell)}
                       className={cn(
-                        "relative mx-auto flex h-7 w-7 items-center justify-center rounded-full text-[11px] transition",
+                        "relative mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs transition",
                         !inMonth && "text-zinc-600",
                         inMonth && "text-zinc-200 hover:bg-zinc-800",
                         isFocused && !isToday && "bg-indigo-500/25 text-indigo-200",
@@ -776,7 +776,7 @@ export default function CalendarPage() {
                     <button
                       type="button"
                       onClick={() => quickTimeBlockTask(task)}
-                      className="shrink-0 rounded bg-indigo-500/20 px-1.5 py-0.5 text-[10px] font-medium text-indigo-300 hover:bg-indigo-500/30"
+                      className="shrink-0 rounded bg-indigo-500/20 px-1.5 py-0.5 text-xs font-medium text-indigo-300 hover:bg-indigo-500/30"
                       title="Schedule on calendar & sync to phone"
                     >
                       + Block
@@ -1066,7 +1066,7 @@ export default function CalendarPage() {
           <div className="w-full max-w-md rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <div className="text-[11px] font-medium uppercase tracking-wider text-indigo-400">
+                <div className="text-xs font-medium uppercase tracking-wider text-indigo-400">
                   {inspecting.source_type.replace("_", " ")}
                 </div>
                 <h2 className="mt-1 text-base font-semibold text-zinc-100">

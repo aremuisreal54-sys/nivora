@@ -262,16 +262,16 @@ export default function DashboardPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       {/* Greeting Header */}
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
+      <div className="flex flex-col gap-3 sm:gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="min-w-0">
           <p className="text-xs font-medium uppercase tracking-widest text-indigo-400">
             {todayLabel}
           </p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-100">
+          <h1 className="mt-0.5 truncate text-xl font-semibold tracking-tight text-zinc-100 sm:mt-1 sm:text-2xl">
             {greeting}
             {profileLoading || !profile ? "" : `, ${name}`}
           </h1>
-          <p className="text-sm text-zinc-400">
+          <p className="hidden text-sm text-zinc-400 sm:block">
             Here&apos;s your unified view of today&apos;s schedule, priorities, and
             NOVA insights.
           </p>
@@ -340,34 +340,34 @@ export default function DashboardPage() {
       )}
 
       {/* KPI Summary Row */}
-      <div className="nv-stagger-children grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <div className="text-xs text-zinc-400">Today&apos;s Tasks</div>
-          <div className="mt-2 text-2xl font-semibold text-zinc-100">
+      <div className="nv-stagger-children grid grid-cols-4 gap-1.5 sm:gap-3">
+        <Card className="p-2.5 sm:p-3">
+          <div className="truncate text-xs text-zinc-400">Today</div>
+          <div className="mt-0.5 text-base font-semibold text-zinc-100 sm:mt-1 sm:text-lg">
             {data?.todayTasks.length ?? "—"}
           </div>
-          <div className="mt-1 text-xs text-zinc-500">Active queue</div>
+          <div className="hidden text-xs text-zinc-500 sm:block">Active queue</div>
         </Card>
-        <Card>
-          <div className="text-xs text-zinc-400">Overdue</div>
-          <div className="mt-2 text-2xl font-semibold text-amber-400">
+        <Card className="p-2.5 sm:p-3">
+          <div className="truncate text-xs text-zinc-400">Overdue</div>
+          <div className="mt-0.5 text-base font-semibold text-amber-400 sm:mt-1 sm:text-lg">
             {data?.overdueTasks.length ?? "—"}
           </div>
-          <div className="mt-1 text-xs text-zinc-500">Needs rescheduling</div>
+          <div className="hidden text-xs text-zinc-500 sm:block">Reschedule</div>
         </Card>
-        <Card>
-          <div className="text-xs text-zinc-400">Scheduled Blocks</div>
-          <div className="mt-2 text-2xl font-semibold text-indigo-400">
+        <Card className="p-2.5 sm:p-3">
+          <div className="truncate text-xs text-zinc-400">Scheduled</div>
+          <div className="mt-0.5 text-base font-semibold text-indigo-400 sm:mt-1 sm:text-lg">
             {data?.upcomingEvents.length ?? "—"}
           </div>
-          <div className="mt-1 text-xs text-zinc-500">Lectures & time blocks</div>
+          <div className="hidden text-xs text-zinc-500 sm:block">Blocks</div>
         </Card>
-        <Card>
-          <div className="text-xs text-zinc-400">Completion Progress</div>
-          <div className="mt-2 text-2xl font-semibold text-emerald-400">
+        <Card className="p-2.5 sm:p-3">
+          <div className="truncate text-xs text-zinc-400">Done</div>
+          <div className="mt-0.5 text-base font-semibold text-emerald-400 sm:mt-1 sm:text-lg">
             {data ? `${data.completionRate}%` : "—"}
           </div>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
+          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
             <div
               className="h-full bg-emerald-500 transition-all"
               style={{ width: `${data?.completionRate ?? 0}%` }}
@@ -377,47 +377,9 @@ export default function DashboardPage() {
       </div>
 
       {/* Main Grid */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
         {/* Today's Tasks + Overdue */}
         <div className="space-y-4 lg:col-span-2">
-          {data && data.overdueTasks.length > 0 && (
-            <Card className="border-amber-500/30 bg-amber-950/10">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2 text-sm font-medium text-amber-300">
-                  <AlertTriangle className="h-4 w-4" />
-                  Overdue Tasks ({data.overdueTasks.length})
-                </div>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setNovaDrawerOpen(true)}
-                >
-                  <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
-                  Reschedule with NOVA
-                </Button>
-              </div>
-              <ul className="mt-3 space-y-2">
-                {data.overdueTasks.map((t) => (
-                  <li
-                    key={t.id}
-                    className="nv-hover-lift flex items-center justify-between rounded-lg border border-zinc-800/80 bg-zinc-950/70 px-3 py-2 text-sm hover:border-amber-500/30"
-                  >
-                    <button
-                      onClick={() => toggleComplete(t)}
-                      className="flex items-center gap-2.5 text-left"
-                    >
-                      <CheckCircle2 className="h-4 w-4 text-zinc-500 hover:text-emerald-400" />
-                      <span>{t.title}</span>
-                    </button>
-                    <Badge className="border-amber-500/30 text-amber-300">
-                      {t.priority}
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-
           <Card>
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-zinc-100">
@@ -470,6 +432,44 @@ export default function DashboardPage() {
               ))}
             </div>
           </Card>
+
+          {data && data.overdueTasks.length > 0 && (
+            <Card className="border-amber-500/30 bg-amber-950/10">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm font-medium text-amber-300">
+                  <AlertTriangle className="h-4 w-4" />
+                  Overdue Tasks ({data.overdueTasks.length})
+                </div>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setNovaDrawerOpen(true)}
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
+                  Reschedule with NOVA
+                </Button>
+              </div>
+              <ul className="mt-3 space-y-2">
+                {data.overdueTasks.map((t) => (
+                  <li
+                    key={t.id}
+                    className="nv-hover-lift flex items-center justify-between rounded-lg border border-zinc-800/80 bg-zinc-950/70 px-3 py-2 text-sm hover:border-amber-500/30"
+                  >
+                    <button
+                      onClick={() => toggleComplete(t)}
+                      className="flex items-center gap-2.5 text-left"
+                    >
+                      <CheckCircle2 className="h-4 w-4 text-zinc-500 hover:text-emerald-400" />
+                      <span>{t.title}</span>
+                    </button>
+                    <Badge className="border-amber-500/30 text-amber-300">
+                      {t.priority}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
 
           <Card>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -596,32 +596,32 @@ export default function DashboardPage() {
               />
             </div>
             <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
-              <div className="rounded-lg border border-zinc-800/80 bg-zinc-950/60 p-2">
+              <div className="rounded-lg bg-zinc-900/60 p-2">
                 <dt className="text-zinc-500">Completed</dt>
                 <dd className="mt-0.5 font-medium text-emerald-300">
                   {data ? `${data.completedTasks}/${data.totalTasks}` : "—"}
                 </dd>
               </div>
-              <div className="rounded-lg border border-zinc-800/80 bg-zinc-950/60 p-2">
+              <div className="rounded-lg bg-zinc-900/60 p-2">
                 <dt className="text-zinc-500">Open</dt>
                 <dd className="mt-0.5 font-medium text-zinc-100">
                   {data?.openTasks ?? "—"}
                 </dd>
               </div>
-              <div className="rounded-lg border border-zinc-800/80 bg-zinc-950/60 p-2">
+              <div className="rounded-lg bg-zinc-900/60 p-2">
                 <dt className="text-zinc-500">Today&apos;s plan</dt>
                 <dd className="mt-0.5 font-medium text-indigo-300">
                   {data?.todayTasks.length ?? "—"}
                 </dd>
               </div>
-              <div className="rounded-lg border border-zinc-800/80 bg-zinc-950/60 p-2">
+              <div className="rounded-lg bg-zinc-900/60 p-2">
                 <dt className="text-zinc-500">Overdue</dt>
                 <dd className="mt-0.5 font-medium text-amber-300">
                   {data?.overdueTasks.length ?? "—"}
                 </dd>
               </div>
             </dl>
-            <p className="mt-2 text-[11px] text-zinc-500">
+            <p className="mt-2 text-xs text-zinc-500">
               Derived from recorded tasks; open excludes completed and cancelled.
             </p>
           </Card>

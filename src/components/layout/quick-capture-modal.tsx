@@ -246,7 +246,7 @@ export function QuickCaptureModal() {
           {error && <p className="text-xs text-rose-400">{error}</p>}
 
           <div className="flex items-center justify-between">
-            <span className="text-[11px] text-zinc-500">
+            <span className="text-xs text-zinc-500">
               {mode === "nova" ? "Opens in the NOVA drawer" : "Press Enter to save"}
             </span>
             <div className="flex items-center gap-2">

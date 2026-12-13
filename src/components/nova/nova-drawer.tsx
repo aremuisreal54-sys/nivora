@@ -43,7 +43,7 @@ export function NovaDrawer() {
       id: "welcome",
       role: "assistant",
       content:
-        "I'm NOVA, your grounded personal assistant. Ask me to plan your day, rearrange overdue tasks, or create tasks from natural language.",
+        "I'm NOVA, your grounded personal assistant. Ask me to schedule your day and I'll place your tasks into your calendar automatically (and sync to Google Calendar when connected), or ask me to create tasks from natural language.",
     },
   ]);
 
@@ -181,7 +181,7 @@ export function NovaDrawer() {
           <span className="text-sm font-semibold tracking-tight text-zinc-100">
             NOVA Assistant
           </span>
-          <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 text-[10px] font-medium text-indigo-300">
+          <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 text-xs font-medium text-indigo-300">
             Assistant Mode
           </span>
         </div>
@@ -286,7 +286,7 @@ export function NovaDrawer() {
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Plan my day around lectures..."
+            placeholder="Schedule my day around my lectures..."
             className="flex-1 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-indigo-500 focus:outline-none"
           />
           {voice.supported && (
@@ -311,7 +311,7 @@ export function NovaDrawer() {
           </Button>
         </div>
         {(voice.listening || voice.interim) && (
-          <p className="mt-2 flex items-center gap-1.5 text-[11px] text-indigo-300">
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-indigo-300">
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-indigo-400 opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-indigo-500" />
@@ -320,7 +320,7 @@ export function NovaDrawer() {
           </p>
         )}
         {voice.error && (
-          <p className="mt-2 text-[11px] text-rose-400">{voice.error}</p>
+          <p className="mt-2 text-xs text-rose-400">{voice.error}</p>
         )}
       </form>
     </aside>

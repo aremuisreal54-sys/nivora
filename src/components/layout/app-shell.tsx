@@ -154,7 +154,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="text-sm font-semibold tracking-wider text-zinc-100">
               NIVORA
             </div>
-            <div className="text-[11px] text-zinc-500">Personal Operating System</div>
+            <div className="text-xs text-zinc-500">Personal Operating System</div>
           </div>
         </div>
 
@@ -213,7 +213,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
               <div
                 className={cn(
-                  "truncate text-[10px]",
+                  "truncate text-xs",
                   hasSupabase ? "text-zinc-500" : "font-medium text-indigo-300"
                 )}
               >
@@ -229,7 +229,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <Plus className="h-4 w-4 text-indigo-400" />
             <span>Quick Capture</span>
-            <kbd className="ml-auto rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-400">
+            <kbd className="ml-auto rounded bg-zinc-800 px-1.5 py-0.5 text-xs text-zinc-400">
               ⌘K
             </kbd>
           </Button>
@@ -238,18 +238,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Main Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-zinc-800/80 bg-[#09090b]/90 px-4 py-3 backdrop-blur-md md:px-6">
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-zinc-800/80 bg-[#09090b]/90 px-3 py-2.5 backdrop-blur-md md:px-6 md:py-3">
           <div className="flex min-w-0 items-center gap-2 md:hidden">
-            <div className="nv-logo-glow flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-700 text-white">
+            <div className="nv-logo-glow flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-700 text-white">
               <NivoraLogoMark className="h-4 w-4" />
             </div>
-            <div className="min-w-0">
-              <div className="truncate text-sm font-semibold text-zinc-100">
-                {name}
-              </div>
-              <div className="truncate text-[10px] text-zinc-500">
-                NIVORA · {accountDetail}
-              </div>
+            <div className="truncate text-sm font-semibold tracking-wide text-zinc-100">
+              NIVORA
             </div>
           </div>
 
@@ -259,7 +254,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
             <div className="leading-tight">
               <div className="text-xs font-medium text-zinc-200">{name}</div>
-              <div className="text-[10px] text-zinc-500">{accountDetail}</div>
+              <div className="text-xs text-zinc-500">{accountDetail}</div>
             </div>
           </div>
 
@@ -278,6 +273,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Button
               variant="ghost"
               size="sm"
+              className="hidden sm:inline-flex"
               onClick={toggleTheme}
               aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
               title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
@@ -292,6 +288,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Button
                 variant="ghost"
                 size="sm"
+                className="hidden sm:inline-flex"
                 onClick={handleLogout}
                 aria-label="Sign out"
                 title="Sign out"
@@ -304,13 +301,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               size="sm"
               className="md:hidden"
               onClick={() => setQuickCaptureOpen(true)}
+              aria-label="Quick add a task"
+              title="Quick add a task"
             >
               <Plus className="h-3.5 w-3.5" />
-              Task
+              <span className="hidden min-[380px]:inline">Task</span>
             </Button>
-            <Button size="sm" onClick={toggleNovaDrawer}>
+            <Button
+              size="sm"
+              onClick={toggleNovaDrawer}
+              aria-label="Ask NOVA"
+              title="Ask NOVA"
+            >
               <Sparkles className="h-3.5 w-3.5" />
-              Ask NOVA
+              <span className="hidden min-[380px]:inline">Ask NOVA</span>
             </Button>
           </div>
         </header>
@@ -347,7 +351,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <main id="main-content" tabIndex={-1} key={pathname} className="nv-page-enter flex-1 p-4 pb-24 outline-none md:p-6 md:pb-8">{children}</main>
+        <main id="main-content" tabIndex={-1} key={pathname} className="nv-page-enter min-w-0 flex-1 overflow-x-clip p-4 pb-24 outline-none md:p-6 md:pb-8">{children}</main>
       </div>
 
       {/* Mobile Bottom Navigation */}
@@ -365,7 +369,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               data-accent={item.accent}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "nv-press flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1 text-[10px] transition-colors",
+                "nv-press flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1 text-xs transition-colors",
                 active
                   ? "font-medium text-zinc-100"
                   : "text-zinc-500 hover:text-zinc-300"
@@ -392,7 +396,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           aria-controls="mobile-more-menu"
           aria-label="More sections"
           className={cn(
-            "nv-press flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1 text-[10px] transition-colors",
+            "nv-press flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl px-1 py-1 text-xs transition-colors",
             overflowActive || moreOpen
               ? "font-medium text-zinc-100"
               : "text-zinc-500 hover:text-zinc-300"

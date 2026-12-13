@@ -386,7 +386,7 @@ export default function SettingsPage() {
             />
           </label>
         </div>
-        <p className="text-[11px] text-zinc-500">
+        <p className="text-xs text-zinc-500">
           Calorie burn is an estimate: active movement plus a resting-burn proxy
           based on the current time of day.
         </p>

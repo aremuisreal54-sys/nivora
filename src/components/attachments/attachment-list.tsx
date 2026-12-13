@@ -83,7 +83,7 @@ export function AttachmentList({ targetType, targetId }: AttachmentListProps) {
       {attachments.map((attachment) => (
         <div
           key={attachment.id}
-          className="flex items-center justify-between gap-2 rounded-lg border border-zinc-800/80 bg-zinc-950/60 px-2.5 py-1.5 text-[11px]"
+          className="flex items-center justify-between gap-2 rounded-lg border border-zinc-800/80 bg-zinc-950/60 px-2.5 py-1.5 text-xs"
         >
           <span className="flex min-w-0 items-center gap-1.5 text-zinc-300">
             <Paperclip className="h-3 w-3 flex-shrink-0 text-zinc-500" />
@@ -113,7 +113,7 @@ export function AttachmentList({ targetType, targetId }: AttachmentListProps) {
       ))}
 
       <label
-        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 px-2 py-1 text-[11px] text-zinc-400 transition hover:text-zinc-200 ${
+        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-zinc-800 bg-zinc-900 px-2 py-1 text-xs text-zinc-400 transition hover:text-zinc-200 ${
           busy ? "cursor-wait opacity-60" : ""
         }`}
       >
@@ -130,7 +130,7 @@ export function AttachmentList({ targetType, targetId }: AttachmentListProps) {
           }}
         />
       </label>
-      {error && <p className="text-[11px] text-rose-400">{error}</p>}
+      {error && <p className="text-xs text-rose-400">{error}</p>}
     </div>
   );
 }

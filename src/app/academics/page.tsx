@@ -135,6 +135,7 @@ export default function AcademicsPage() {
     end_date: "",
   });
   const [tabs, setTabs] = useState<Record<string, Tab>>({});
+  const [showCourseForm, setShowCourseForm] = useState(false);
   const [modal, setModal] = useState<{
     courseId: string;
     kind: ModalKind;
@@ -296,6 +297,7 @@ export default function AcademicsPage() {
       color_hex: "#68BC98",
       semester_id: draft.semester_id,
     });
+    setShowCourseForm(false);
     await loadCourses();
   }
 
@@ -473,11 +475,21 @@ export default function AcademicsPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Academic Workspace</h1>
-        <p className="text-sm text-zinc-400">
-          Manage courses, weekly class timetables, assignments, and exams linked directly to Tasks.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Academic Workspace</h1>
+          <p className="text-sm text-zinc-400">
+            Manage courses, weekly class timetables, assignments, and exams linked directly to Tasks.
+          </p>
+        </div>
+        <Button
+          size="sm"
+          onClick={() => setShowCourseForm((open) => !open)}
+          aria-expanded={showCourseForm}
+        >
+          <Plus className="h-4 w-4" />
+          {showCourseForm ? "Hide course form" : "Add course"}
+        </Button>
       </div>
 
       <Card className="space-y-4">
@@ -494,7 +506,7 @@ export default function AcademicsPage() {
                   key={session.id}
                   type="button"
                   onClick={() => markCurrentSession(session)}
-                  className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] transition ${
+                  className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition ${
                     session.is_current
                       ? "border-indigo-500/40 bg-indigo-500/10 text-indigo-300"
                       : "border-zinc-700 bg-zinc-900 text-zinc-400 hover:text-zinc-200"
@@ -529,7 +541,7 @@ export default function AcademicsPage() {
                   key={semester.id}
                   type="button"
                   onClick={() => markCurrentSemester(semester)}
-                  className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] transition ${
+                  className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition ${
                     semester.is_current
                       ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
                       : "border-zinc-700 bg-zinc-900 text-zinc-400 hover:text-zinc-200"
@@ -598,7 +610,8 @@ export default function AcademicsPage() {
         </div>
       </Card>
 
-      <Card>
+      {showCourseForm && (
+      <Card className="nv-pop">
         <form onSubmit={createCourse} className="space-y-3">
           <div className="grid gap-2 sm:grid-cols-[8rem_1fr_12rem_auto]">
             <input
@@ -658,6 +671,7 @@ export default function AcademicsPage() {
           )}
         </form>
       </Card>
+      )}
 
       {error && !modal && <p className="text-xs text-rose-400">{error}</p>}
 
@@ -718,7 +732,7 @@ export default function AcademicsPage() {
                       onClick={() =>
                         setTabs((current) => ({ ...current, [course.id]: option.id }))
                       }
-                      className={`flex-1 rounded-md px-2 py-1 text-[11px] font-medium transition ${
+                      className={`flex-1 rounded-md px-2 py-1 text-xs font-medium transition ${
                         tab === option.id
                           ? "bg-indigo-600 text-white"
                           : "text-zinc-400 hover:text-zinc-200"
@@ -790,7 +804,7 @@ export default function AcademicsPage() {
                             >
                               {a.title}
                             </div>
-                            <div className="text-[11px] text-zinc-500">
+                            <div className="text-xs text-zinc-500">
                               Due <When value={a.due_at} withRelative />
                             </div>
                           </div>
@@ -861,7 +875,7 @@ export default function AcademicsPage() {
                             <FileCheck2 className="h-3 w-3 text-rose-400" />
                             {exam.title}
                           </div>
-                          <div className="text-[11px] text-zinc-500">
+                          <div className="text-xs text-zinc-500">
                             <When value={exam.exam_date} withRelative /> ·{" "}
                             {exam.duration_minutes} min
                             {exam.venue ? ` · ${exam.venue}` : ""}

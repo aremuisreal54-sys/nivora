@@ -79,7 +79,7 @@ function StudyResultPanel({
             </Badge>
             <Badge>{result.provider === "gemini" ? "NOVA AI" : "Local study mode"}</Badge>
             {result.source_pages.length > 0 && (
-              <span className="text-[11px] text-zinc-500">
+              <span className="text-xs text-zinc-500">
                 Source pages {result.source_pages.join(", ")}
               </span>
             )}
@@ -92,7 +92,7 @@ function StudyResultPanel({
       </div>
 
       {result.notice && (
-        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
+        <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-200">
           {result.notice}
         </p>
       )}
@@ -232,7 +232,7 @@ function StudyResultPanel({
                           onClick={() => selectMcq(question.id, optionIndex)}
                           className={`flex w-full items-center gap-2 rounded-md border px-2.5 py-1.5 text-left text-xs transition-colors ${tone}`}
                         >
-                          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-current text-[9px]">
+                          <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-current text-xs">
                             {String.fromCharCode(65 + optionIndex)}
                           </span>
                           <span>{option}</span>
@@ -244,7 +244,7 @@ function StudyResultPanel({
                     })}
                   </div>
                   {selected !== undefined && (
-                    <p className="mt-2 text-[11px] leading-relaxed text-zinc-400">
+                    <p className="mt-2 text-xs leading-relaxed text-zinc-400">
                       {selected === question.answer_index
                         ? "Correct. "
                         : `Answer: ${question.answer}. `}
@@ -450,7 +450,7 @@ export function StudyLibrary() {
             <div className="flex-1">
               <label
                 htmlFor="study-title"
-                className="text-[11px] uppercase tracking-wide text-zinc-500"
+                className="text-xs uppercase tracking-wide text-zinc-500"
               >
                 Optional title
               </label>
@@ -483,7 +483,7 @@ export function StudyLibrary() {
               {uploading ? "Extracting…" : "Choose PDF"}
             </Button>
           </div>
-          <p className="mt-2 text-[11px] text-zinc-500">
+          <p className="mt-2 text-xs text-zinc-500">
             Drag a PDF here or choose a file. Text-based PDFs work best; scanned
             images need OCR first.
           </p>
@@ -496,7 +496,7 @@ export function StudyLibrary() {
         <Card className="space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-semibold text-zinc-100">Your documents</h2>
-            <span className="text-[11px] text-zinc-500">
+            <span className="text-xs text-zinc-500">
               {selectedIds.length} selected
             </span>
           </div>
@@ -531,7 +531,7 @@ export function StudyLibrary() {
                         <p className="truncate text-xs font-medium text-zinc-100">
                           {doc.title}
                         </p>
-                        <p className="mt-0.5 text-[11px] text-zinc-500">
+                        <p className="mt-0.5 text-xs text-zinc-500">
                           {doc.page_count} page{doc.page_count === 1 ? "" : "s"} ·{" "}
                           {formatBytes(doc.size_bytes)} ·{" "}
                           {Math.max(1, Math.round(doc.text_length / 1000))}k chars
@@ -571,7 +571,7 @@ export function StudyLibrary() {
               </button>
             ))}
           </div>
-          <p className="text-[11px] text-zinc-500">
+          <p className="text-xs text-zinc-500">
             {MODES.find((option) => option.value === mode)?.hint}
           </p>
 
@@ -579,7 +579,7 @@ export function StudyLibrary() {
             <div>
               <label
                 htmlFor="study-difficulty"
-                className="text-[11px] uppercase tracking-wide text-zinc-500"
+                className="text-xs uppercase tracking-wide text-zinc-500"
               >
                 Difficulty
               </label>
@@ -600,7 +600,7 @@ export function StudyLibrary() {
               <div>
                 <label
                   htmlFor="study-count"
-                  className="text-[11px] uppercase tracking-wide text-zinc-500"
+                  className="text-xs uppercase tracking-wide text-zinc-500"
                 >
                   Questions / cards
                 </label>
@@ -623,7 +623,7 @@ export function StudyLibrary() {
           <div>
             <label
               htmlFor="study-focus"
-              className="text-[11px] uppercase tracking-wide text-zinc-500"
+              className="text-xs uppercase tracking-wide text-zinc-500"
             >
               Focus (optional)
             </label>
@@ -650,7 +650,7 @@ export function StudyLibrary() {
             {generating ? "NOVA is studying…" : "Generate study material"}
           </Button>
           {selectedIds.length === 0 && (
-            <p className="text-[11px] text-zinc-500">
+            <p className="text-xs text-zinc-500">
               Select one or more documents to enable generation.
             </p>
           )}

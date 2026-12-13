@@ -324,7 +324,7 @@ export default function NotesPage() {
                               : current
                           )
                         }
-                        className="rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-[10px] text-zinc-200"
+                        className="rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 text-xs text-zinc-200"
                       >
                         {NOTE_TYPES.map((type) => (
                           <option key={type} value={type}>
@@ -382,7 +382,7 @@ export default function NotesPage() {
                     </p>
                     <AttachmentList targetType="note" targetId={n.id} />
                     <div className="flex items-center justify-between border-t border-zinc-800 pt-2">
-                      <span className="text-[11px] text-zinc-500">
+                      <span className="text-xs text-zinc-500">
                         Updated {new Date(n.updated_at).toLocaleDateString()}
                       </span>
                       <div className="flex items-center gap-1">

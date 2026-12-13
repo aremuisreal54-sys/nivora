@@ -128,7 +128,7 @@ export function NotificationBell() {
       >
         <Bell className="h-4 w-4" />
         {badge > 0 && (
-          <span className="nv-pop absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-semibold leading-none text-white ring-2 ring-[var(--bg-surface)]">
+          <span className="nv-pop absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-xs font-semibold leading-none text-white ring-2 ring-[var(--bg-surface)]">
             {badge > 9 ? "9+" : badge}
           </span>
         )}
@@ -152,7 +152,7 @@ export function NotificationBell() {
                   Reminders
                 </span>
                 {due.length > 0 && (
-                  <span className="rounded-full bg-rose-500/15 px-1.5 py-0.5 text-[10px] font-medium text-rose-300">
+                  <span className="rounded-full bg-rose-500/15 px-1.5 py-0.5 text-xs font-medium text-rose-300">
                     {due.length} due
                   </span>
                 )}
@@ -161,7 +161,7 @@ export function NotificationBell() {
                 <button
                   type="button"
                   onClick={() => dismissAll(active.map((item) => item.id))}
-                  className="inline-flex items-center gap-1 text-[10px] text-zinc-500 hover:text-zinc-200"
+                  className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-200"
                 >
                   <CheckCheck className="h-3 w-3" />
                   Clear all
@@ -180,7 +180,7 @@ export function NotificationBell() {
                   <p className="mt-2 text-xs text-zinc-400">
                     Reminders need the workspace database.
                   </p>
-                  <p className="mt-0.5 text-[11px] text-zinc-600">
+                  <p className="mt-0.5 text-xs text-zinc-600">
                     Run supabase/setup.sql, then reload.
                   </p>
                 </div>
@@ -188,7 +188,7 @@ export function NotificationBell() {
                 <div className="px-4 py-7 text-center">
                   <Clock className="mx-auto h-5 w-5 text-zinc-600" />
                   <p className="mt-2 text-xs text-zinc-400">You&apos;re all clear.</p>
-                  <p className="mt-0.5 text-[11px] text-zinc-600">
+                  <p className="mt-0.5 text-xs text-zinc-600">
                     Reminders for tasks, events, and exams appear here.
                   </p>
                 </div>
@@ -210,11 +210,11 @@ export function NotificationBell() {
                                 isDue ? "bg-rose-400" : "bg-indigo-400"
                               )}
                             />
-                            <span className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
+                            <span className="text-xs font-medium uppercase tracking-wide text-zinc-500">
                               {reminderTargetLabel(item.target_type)}
                             </span>
                             {isDue && (
-                              <span className="text-[10px] font-medium text-rose-300">
+                              <span className="text-xs font-medium text-rose-300">
                                 Due now
                               </span>
                             )}
@@ -222,7 +222,7 @@ export function NotificationBell() {
                           <div className="mt-0.5 truncate text-xs font-medium text-zinc-200">
                             {item.title}
                           </div>
-                          <div className="mt-0.5 text-[10px] text-zinc-500">
+                          <div className="mt-0.5 text-xs text-zinc-500">
                             {reminderTimingLabel(item.remind_at)}
                             {item.channel !== "in_app"
                               ? ` · ${item.channel.replace("_", " ")}`
@@ -246,7 +246,7 @@ export function NotificationBell() {
             </div>
 
             {upcoming.length > 0 && due.length > 0 && (
-              <div className="border-t border-zinc-800 px-3 py-2 text-[10px] text-zinc-500">
+              <div className="border-t border-zinc-800 px-3 py-2 text-xs text-zinc-500">
                 {upcoming.length} upcoming reminder
                 {upcoming.length === 1 ? "" : "s"} scheduled.
               </div>

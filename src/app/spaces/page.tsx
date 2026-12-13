@@ -336,7 +336,7 @@ export default function SpacesPage() {
                           <h2 className="text-sm font-semibold text-zinc-100">
                             {space.name}
                           </h2>
-                          <p className="text-[11px] text-zinc-500">
+                          <p className="text-xs text-zinc-500">
                             /{space.slug}
                           </p>
                         </div>

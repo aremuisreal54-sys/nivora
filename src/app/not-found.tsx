@@ -13,7 +13,7 @@ export default function NotFound() {
           <CommandCentreGlyph className="h-8 w-8" />
         </div>
 
-        <p className="mt-6 text-[9px] font-bold uppercase tracking-[0.3em] text-indigo-300/80">
+        <p className="mt-6 text-xs font-bold uppercase tracking-[0.3em] text-indigo-300/80">
           Error 404
         </p>
         <h1 className="mt-2 bg-gradient-to-r from-zinc-100 via-indigo-300 to-fuchsia-300 bg-clip-text text-6xl font-semibold tracking-tighter text-transparent sm:text-7xl">
@@ -41,7 +41,7 @@ export default function NotFound() {
           </Link>
         </div>
 
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-zinc-500">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-zinc-500">
           <span>Popular destinations</span>
           <Link href="/tasks" className="hover:text-zinc-300">
             Tasks

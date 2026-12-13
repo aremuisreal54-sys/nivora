@@ -665,7 +665,7 @@ export function TaskEditor({ task, onClose, onChanged }: TaskEditorProps) {
               </Button>
             </div>
           </div>
-          <p className="flex items-center gap-1 text-[11px] text-zinc-500">
+          <p className="flex items-center gap-1 text-xs text-zinc-500">
             <CalendarClock className="h-3 w-3" /> Focus blocks are added to your unified
             calendar and checked for conflicts.
           </p>
