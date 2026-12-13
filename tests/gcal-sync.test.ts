@@ -5,6 +5,9 @@ import {
   mapTaskToGooglePayload,
 } from "@/modules/integrations/gcal/mapper";
 
+// Token encryption is fail-closed; tests supply a local-only key.
+process.env.TOKEN_ENCRYPTION_KEY = "nivora-test-only-encryption-key-32chars";
+
 describe("Google Calendar Sync Mapper & Crypto", () => {
   it("encrypts and decrypts OAuth tokens with AES-256-GCM", () => {
     const original = "ya29.a0AfH6SM-test-refresh-token-12345";
@@ -12,6 +15,16 @@ describe("Google Calendar Sync Mapper & Crypto", () => {
     expect(encrypted).not.toContain(original);
     expect(encrypted.split(".")).toHaveLength(3);
     expect(decryptSecret(encrypted)).toBe(original);
+  });
+
+  it("refuses to encrypt when TOKEN_ENCRYPTION_KEY is missing", () => {
+    const original = process.env.TOKEN_ENCRYPTION_KEY;
+    delete process.env.TOKEN_ENCRYPTION_KEY;
+    try {
+      expect(() => encryptSecret("secret")).toThrow(/TOKEN_ENCRYPTION_KEY/);
+    } finally {
+      process.env.TOKEN_ENCRYPTION_KEY = original;
+    }
   });
 
   it("maps a NIVORA task with due_at into a Google Calendar event", () => {

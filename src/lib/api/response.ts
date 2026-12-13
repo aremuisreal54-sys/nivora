@@ -65,7 +65,8 @@ export function handleApiError(err: unknown) {
   if (isDatabaseUnavailableError(err)) {
     return apiError("SETUP_REQUIRED", DATABASE_SETUP_MESSAGE, 503);
   }
-  const message =
-    err instanceof Error ? err.message : "An unexpected error occurred";
-  return apiError("INTERNAL_ERROR", message, 500);
+  // Unknown errors may contain SQL, provider, or filesystem details. Log them
+  // for operators but never return the raw message to the client.
+  console.error("[api] Unhandled error", err);
+  return apiError("INTERNAL_ERROR", "An unexpected error occurred", 500);
 }

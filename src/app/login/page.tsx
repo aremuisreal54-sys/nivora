@@ -14,7 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import { getSupabaseConfigStatus, isSupabaseConfigured } from "@/lib/env";
+import { isDemoModeEnabled, isSupabaseConfigured } from "@/lib/env";
 import { safeNextPath } from "@/lib/user-display";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -42,13 +42,7 @@ const highlights = [
 export default function LoginPage() {
   const router = useRouter();
   const supabaseAvailable = isSupabaseConfigured();
-  const supabaseStatus = getSupabaseConfigStatus();
-  const supabaseIssues = [
-    supabaseStatus.url !== "ok" &&
-      `NEXT_PUBLIC_SUPABASE_URL — ${supabaseStatus.url}`,
-    supabaseStatus.anonKey !== "ok" &&
-      `NEXT_PUBLIC_SUPABASE_ANON_KEY — ${supabaseStatus.anonKey}`,
-  ].filter((issue): issue is string => Boolean(issue));
+  const demoEnabled = isDemoModeEnabled();
 
   const [mode, setMode] = useState<Mode>("signin");
   const [fullName, setFullName] = useState("");
@@ -139,7 +133,11 @@ export default function LoginPage() {
 
     const supabase = createSupabaseBrowserClient();
     if (!supabase) {
-      setError("Supabase is not configured. Continue in demo mode instead.");
+      setError(
+        demoEnabled
+          ? "Supabase is not configured. Continue in demo mode instead."
+          : "Sign-in is not configured for this deployment."
+      );
       return;
     }
 
@@ -263,7 +261,7 @@ export default function LoginPage() {
               </div>
               <div>
                 <div className="text-sm font-semibold tracking-wider">NIVORA</div>
-                <div className="text-[11px] text-zinc-500">
+                <div className="text-xs text-zinc-500">
                   Personal Operating System
                 </div>
               </div>
@@ -299,7 +297,7 @@ export default function LoginPage() {
             </ul>
           </div>
 
-          <div className="mt-8 flex items-center gap-2 text-[11px] text-zinc-500">
+          <div className="mt-8 flex items-center gap-2 text-xs text-zinc-500">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
             Your data stays scoped to your account with row-level security.
           </div>
@@ -326,7 +324,9 @@ export default function LoginPage() {
                 ? mode === "signin"
                   ? "Sign in to pick up exactly where you left off."
                   : "Set up your personal operating system in a few seconds."
-                : "Supabase is not configured, so this workspace is running in demo mode."}
+                : demoEnabled
+                  ? "Supabase is not configured, so this workspace is running in demo mode."
+                  : "Sign-in is unavailable until Supabase is configured for this deployment."}
             </p>
           </div>
 
@@ -503,7 +503,7 @@ export default function LoginPage() {
                 </button>
               )}
 
-              <p className="text-[11px] leading-relaxed text-zinc-500">
+              <p className="text-xs leading-relaxed text-zinc-500">
                 Confirmation email not arriving? Supabase&apos;s built-in mailer
                 is rate-limited. For local development, turn off{" "}
                 <span className="font-medium text-zinc-400">Confirm email</span>{" "}
@@ -513,50 +513,33 @@ export default function LoginPage() {
             </>
           ) : (
             <div className="space-y-3">
-              <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200">
-                <div className="font-medium">Demo mode is active</div>
-                <p className="mt-1 text-amber-200/80">
-                  No real Supabase project is connected, so accounts are
-                  disabled and your data stays in memory.
-                </p>
-                {supabaseIssues.length > 0 && (
-                  <>
-                    <p className="mt-2 text-amber-200/80">
-                      The project-root{" "}
-                      <code className="rounded bg-black/20 px-1">
-                        .env.local
-                      </code>{" "}
-                      still needs:
+              {demoEnabled ? (
+                <>
+                  <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-200">
+                    <div className="font-medium">Demo mode is active</div>
+                    <p className="mt-1 text-amber-200/80">
+                      No real account service is connected, so accounts are
+                      disabled and your data stays temporary.
                     </p>
-                    <ul className="mt-1 space-y-0.5 font-medium">
-                      {supabaseIssues.map((issue) => (
-                        <li key={issue}>
-                          <code className="rounded bg-black/20 px-1">
-                            {issue}
-                          </code>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-                <p className="mt-2 text-amber-200/70">
-                  Apply the SQL in{" "}
-                  <code className="rounded bg-black/20 px-1">
-                    supabase/migrations
-                  </code>
-                  , save the file, then fully stop and restart{" "}
-                  <code className="rounded bg-black/20 px-1">npm run dev</code>{" "}
-                  — environment variables are only read at server start.
-                </p>
-              </div>
-              <Button
-                type="button"
-                className="w-full"
-                onClick={() => router.push(nextPath)}
-              >
-                Continue to demo workspace
-                <ArrowRight className="h-4 w-4" />
-              </Button>
+                  </div>
+                  <Button
+                    type="button"
+                    className="w-full"
+                    onClick={() => router.push(nextPath)}
+                  >
+                    Continue to demo workspace
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </>
+              ) : (
+                <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs leading-relaxed text-red-200">
+                  <div className="font-medium">Setup required</div>
+                  <p className="mt-1 text-red-200/80">
+                    Add real Supabase credentials to this deployment before
+                    signing in. Demo mode is disabled here.
+                  </p>
+                </div>
+              )}
             </div>
           )}
         </Card>

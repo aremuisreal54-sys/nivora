@@ -1,10 +1,12 @@
 import crypto from "node:crypto";
 
 function deriveKey(): Buffer {
-  const raw =
-    process.env.TOKEN_ENCRYPTION_KEY?.trim() ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
-    "nivora-local-dev-encryption-key-do-not-use-in-prod";
+  const raw = process.env.TOKEN_ENCRYPTION_KEY?.trim();
+  if (!raw || raw.length < 32) {
+    throw new Error(
+      "TOKEN_ENCRYPTION_KEY is required (at least 32 random characters). Generate one with: openssl rand -base64 32"
+    );
+  }
   return crypto.createHash("sha256").update(raw).digest();
 }
 

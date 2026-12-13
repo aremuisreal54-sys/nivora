@@ -68,9 +68,17 @@ export function profileInitials(
   return "N";
 }
 
-/** Only allow same-origin, absolute paths as post-login redirects. */
+/**
+ * Only allow same-origin, absolute paths as post-login redirects.
+ *
+ * Browsers normalize a backslash after the leading slash (`/\evil.com`) into a
+ * protocol-relative URL, so reject backslashes and control characters too.
+ */
 export function safeNextPath(next: string | null | undefined): string {
   if (!next) return "/";
-  if (!next.startsWith("/") || next.startsWith("//")) return "/";
-  return next;
+  const value = next.trim();
+  if (!value.startsWith("/") || value.startsWith("//")) return "/";
+  if (value.includes("\\") || value.toLowerCase().includes("%5c")) return "/";
+  if (/[\u0000-\u001f\u007f]/.test(value)) return "/";
+  return value;
 }

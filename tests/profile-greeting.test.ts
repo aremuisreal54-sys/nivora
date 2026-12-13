@@ -64,6 +64,14 @@ describe("post-login redirects", () => {
     expect(safeNextPath(null)).toBe("/");
     expect(safeNextPath("https://evil.example.com")).toBe("/");
     expect(safeNextPath("//evil.example.com")).toBe("/");
+    // Browsers turn a backslash after the leading slash into `//`.
+    expect(safeNextPath("/\\evil.example.com")).toBe("/");
+    expect(safeNextPath("/tasks\\..\\evil")).toBe("/");
+    // `%5C` arrives decoded from URLSearchParams, but cover both forms.
+    expect(safeNextPath("/%5Cevil.example.com")).toBe("/");
+    expect(safeNextPath("/safe\\path")).toBe("/");
+    expect(safeNextPath("/tasks\nSet-Cookie: x=y")).toBe("/");
+    expect(safeNextPath("  /tasks  ")).toBe("/tasks");
   });
 });
 

@@ -1,15 +1,35 @@
-import { createServerClient, type CookieOptions } from "@supabase/ssr";
+﻿import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isSupabaseConfigured } from "@/lib/env";
+import { isDemoModeEnabled, isSupabaseConfigured } from "@/lib/env";
 
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
-  if (!isSupabaseConfigured()) {
+  const configured = isSupabaseConfigured();
+  const pathname = request.nextUrl.pathname;
+  const isApi = pathname.startsWith("/api");
+  const isLogin = pathname === "/login";
+
+  // Never silently fall back to the shared no-login demo user. Demo mode must
+  // be explicitly enabled and is unavailable in production.
+  if (!configured) {
+    if (!isDemoModeEnabled()) {
+      if (isApi) {
+        return NextResponse.json(
+          { ok: false, error: { code: "SETUP_REQUIRED", message: "Authentication is not configured for this deployment." } },
+          { status: 503, headers: { "Cache-Control": "no-store" } }
+        );
+      }
+      if (!isLogin) {
+        const redirectUrl = request.nextUrl.clone();
+        redirectUrl.pathname = "/login";
+        redirectUrl.search = "";
+        redirectUrl.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
+        return NextResponse.redirect(redirectUrl);
+      }
+    }
     return response;
   }
-
-  const pathname = request.nextUrl.pathname;
 
   // Confirmation and recovery redirects must reach their handler before the
   // session gate turns them into a login redirect.
@@ -61,8 +81,6 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isApi = pathname.startsWith("/api");
-  const isLogin = pathname === "/login";
   if (user && isLogin) {
     const redirect = NextResponse.redirect(new URL("/", request.url));
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));

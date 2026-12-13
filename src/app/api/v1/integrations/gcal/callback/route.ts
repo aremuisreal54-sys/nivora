@@ -18,8 +18,12 @@ export async function GET(request: NextRequest) {
   const redirectBase = `${url.origin}/calendar`;
 
   if (oauthError) {
+    const message =
+      oauthError === "access_denied"
+        ? "Google Calendar access was denied."
+        : "Google Calendar authorization failed.";
     return NextResponse.redirect(
-      `${redirectBase}?gcal_error=${encodeURIComponent(oauthError)}`
+      `${redirectBase}?gcal_error=${encodeURIComponent(message)}`
     );
   }
 
@@ -55,7 +59,14 @@ export async function GET(request: NextRequest) {
     response.cookies.delete("nivora_gcal_state");
     return response;
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Connection failed";
+    // Provider/database errors can contain tokens or SQL details; log them and
+    // show the user a safe, actionable message instead.
+    console.error("[gcal] OAuth callback failed", err);
+    const message =
+      err instanceof Error &&
+      err.message.startsWith("Google did not return a refresh token")
+        ? "Google did not return a refresh token. Revoke NIVORA's access in your Google account, then reconnect."
+        : "Could not connect Google Calendar. Please try again.";
     return NextResponse.redirect(
       `${redirectBase}?gcal_error=${encodeURIComponent(message)}`
     );

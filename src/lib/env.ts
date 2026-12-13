@@ -39,6 +39,16 @@ export function isSupabaseConfigured(): boolean {
   return getSupabaseConfigStatus().configured;
 }
 
+/**
+ * Local demo mode is an explicit opt-in: set NEXT_PUBLIC_DEMO_MODE=true.
+ * It is never available in a production build, even if the flag leaks into the
+ * environment, so a forgotten variable can never serve demo data to real users.
+ */
+export function isDemoModeEnabled(): boolean {
+  if (process.env.NODE_ENV === "production") return false;
+  return process.env.NEXT_PUBLIC_DEMO_MODE?.trim().toLowerCase() === "true";
+}
+
 export function getGeminiApiKey(): string | null {
   const key = process.env.GEMINI_API_KEY?.trim();
   if (!key || key.includes("your-gemini-api-key")) {
@@ -53,6 +63,13 @@ export function isGeminiConfigured(): boolean {
 
 export function getGeminiModel(): string {
   return process.env.GEMINI_MODEL?.trim() || "gemini-2.5-flash";
+}
+
+/** Per-request Gemini timeout so a stalled provider cannot hang a route. */
+export function getGeminiTimeoutMs(): number {
+  const parsed = Number.parseInt(process.env.GEMINI_REQUEST_TIMEOUT_MS ?? "", 10);
+  if (!Number.isFinite(parsed) || parsed <= 0) return 45_000;
+  return Math.min(Math.max(parsed, 5_000), 120_000);
 }
 
 export function isNovaAiConfigured(): boolean {
