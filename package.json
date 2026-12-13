@@ -32,7 +32,7 @@
     "react-dom": "^19.0.0",
     "rrule": "^2.8.1",
     "tailwind-merge": "^3.0.2",
-    "unpdf": "^2.2.3",
+    "unpdf": "^3.0.0",
     "web-push": "^4.0.0",
     "zod": "^4.6.7",
     "zustand": "^5.0.3"
