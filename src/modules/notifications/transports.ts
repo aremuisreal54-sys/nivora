@@ -134,6 +134,35 @@ async function sendWebPush(
   };
 }
 
+async function recipientEmail(
+  userId: string,
+  db?: SupabaseClient
+): Promise<string | null> {
+  if (!db) {
+    return (await getUserProfile(userId)).email ?? null;
+  }
+
+  // Worker path: there is no signed-in session and public.profiles has no
+  // email column, so read the address from the auth record instead.
+  try {
+    const { data, error } = await db.auth.admin.getUserById(userId);
+    if (error) {
+      log("warn", "reminder.email_lookup_failed", {
+        userId,
+        code: error.code ?? null,
+      });
+      return null;
+    }
+    return data.user?.email ?? null;
+  } catch (error) {
+    log("warn", "reminder.email_lookup_failed", {
+      userId,
+      code: error instanceof Error ? error.name : "unknown",
+    });
+    return null;
+  }
+}
+
 async function sendEmail(
   userId: string,
   reminder: ReminderRecord,
@@ -144,18 +173,8 @@ async function sendEmail(
     return { channel: reminder.channel, delivered: false, skipped: "email-not-configured" };
   }
 
-  const profile = db
-    ? (
-        (
-          await db
-            .from("profiles")
-            .select("email")
-            .eq("id", userId)
-            .maybeSingle()
-        ).data as { email: string | null } | null
-      )
-    : await getUserProfile(userId);
-  if (!profile?.email) {
+  const email = await recipientEmail(userId, db);
+  if (!email) {
     return { channel: reminder.channel, delivered: false, skipped: "no-email-address" };
   }
 
@@ -169,7 +188,7 @@ async function sendEmail(
     },
     body: JSON.stringify({
       from: config.from,
-      to: [profile.email],
+      to: [email],
       subject: copy.title,
       html: `<p>${copy.body}</p><p><a href="${baseUrl}${copy.url}">Open NIVORA</a></p>`,
     }),
