@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { demoPreferences, type UserPreferencesRecord } from "@/lib/demo-data";
 import { dayBoundsUtc, zonedWallTimeToUtc } from "@/lib/date";
@@ -25,9 +26,10 @@ export const updatePreferencesSchema = z.object({
 export type UpdatePreferencesInput = z.infer<typeof updatePreferencesSchema>;
 
 export async function getUserPreferences(
-  userId: string
+  userId: string,
+  db?: SupabaseClient
 ): Promise<UserPreferencesRecord> {
-  const supabase = await createSupabaseServerClient();
+  const supabase = db ?? (await createSupabaseServerClient());
   if (!supabase) return { ...demoPreferences, user_id: userId };
 
   const selection =

@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  createSupabaseAdminClient,
+  createSupabaseServerClient,
+} from "@/lib/supabase/server";
 import {
   demoCourses,
   demoEvents,
@@ -345,9 +349,10 @@ function isQuietHour(localTime: string, start: string | null, end: string | null
  */
 export async function dispatchDueReminders(
   userId: string,
-  nowIso = new Date().toISOString()
+  nowIso = new Date().toISOString(),
+  db?: SupabaseClient
 ): Promise<{ dispatched: ReminderRecord[]; deferred: ReminderRecord[] }> {
-  const preferences = await getUserPreferences(userId);
+  const preferences = await getUserPreferences(userId, db);
   const localTime = timeFromInstant(nowIso, preferences.timezone).slice(0, 5);
   const quiet = isQuietHour(
     localTime,
@@ -355,7 +360,7 @@ export async function dispatchDueReminders(
     preferences.quiet_hours_end
   );
 
-  const supabase = await createSupabaseServerClient();
+  const supabase = db ?? (await createSupabaseServerClient());
   if (!supabase) {
     const due = demoReminders.filter(
       (reminder) =>
@@ -373,7 +378,7 @@ export async function dispatchDueReminders(
       }
       reminder.status = "sent";
       reminder.sent_at = nowIso;
-      const delivery = await deliverReminder(userId, reminder);
+      const delivery = await deliverReminder(userId, reminder, db);
       if (
         !delivery.delivered &&
         (delivery.skipped === "push-send-failed" ||
@@ -424,7 +429,11 @@ export async function dispatchDueReminders(
       .maybeSingle();
     if (claimError) throw new Error(claimError.message);
     if (!claimed) continue; // another worker claimed it first
-    const delivery = await deliverReminder(userId, claimed as ReminderRecord);
+    const delivery = await deliverReminder(
+      userId,
+      claimed as ReminderRecord,
+      db
+    );
     if (
       !delivery.delivered &&
       (delivery.skipped === "push-send-failed" ||
@@ -445,6 +454,46 @@ export async function dispatchDueReminders(
   }
 
   return { dispatched, deferred };
+}
+
+/**
+ * Cron entry point: dispatches every user's due reminders without a browser
+ * session. Requires the service-role key; returns a no-op when it is absent.
+ */
+export async function dispatchAllDueReminders(
+  nowIso = new Date().toISOString()
+): Promise<{
+  users: number;
+  dispatched: number;
+  deferred: number;
+  configured: boolean;
+}> {
+  const admin = createSupabaseAdminClient();
+  if (!admin) {
+    return { users: 0, dispatched: 0, deferred: 0, configured: false };
+  }
+
+  const { data, error } = await admin
+    .from("reminders")
+    .select("user_id")
+    .eq("status", "pending")
+    .lte("remind_at", new Date(new Date(nowIso).getTime() + 60000).toISOString())
+    .limit(2000);
+  if (error) throw new Error(error.message);
+
+  const userIds = Array.from(
+    new Set(((data ?? []) as { user_id: string }[]).map((row) => row.user_id))
+  );
+
+  let dispatched = 0;
+  let deferred = 0;
+  for (const userId of userIds) {
+    const result = await dispatchDueReminders(userId, nowIso, admin);
+    dispatched += result.dispatched.length;
+    deferred += result.deferred.length;
+  }
+
+  return { users: userIds.length, dispatched, deferred, configured: true };
 }
 
 export async function dismissReminder(

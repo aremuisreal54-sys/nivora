@@ -1,4 +1,5 @@
 import * as webpush from "web-push";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   demoPushSubscriptions,
@@ -42,9 +43,10 @@ function reminderCopy(reminder: ReminderRecord): {
 }
 
 async function loadSubscriptions(
-  userId: string
+  userId: string,
+  db?: SupabaseClient
 ): Promise<PushSubscriptionRecord[]> {
-  const supabase = await createSupabaseServerClient();
+  const supabase = db ?? (await createSupabaseServerClient());
   if (!supabase) {
     return demoPushSubscriptions.filter((sub) => sub.user_id === userId);
   }
@@ -58,9 +60,10 @@ async function loadSubscriptions(
 
 async function removeSubscription(
   userId: string,
-  subscription: PushSubscriptionRecord
+  subscription: PushSubscriptionRecord,
+  db?: SupabaseClient
 ): Promise<void> {
-  const supabase = await createSupabaseServerClient();
+  const supabase = db ?? (await createSupabaseServerClient());
   if (!supabase) {
     const index = demoPushSubscriptions.findIndex(
       (sub) => sub.endpoint === subscription.endpoint
@@ -77,7 +80,8 @@ async function removeSubscription(
 
 async function sendWebPush(
   userId: string,
-  reminder: ReminderRecord
+  reminder: ReminderRecord,
+  db?: SupabaseClient
 ): Promise<ReminderDeliveryResult> {
   const config = getPushConfigStatus();
   if (!config.configured || !config.publicKey || !config.privateKey) {
@@ -85,7 +89,7 @@ async function sendWebPush(
   }
 
   webpush.setVapidDetails(config.subject, config.publicKey, config.privateKey);
-  const subscriptions = await loadSubscriptions(userId);
+  const subscriptions = await loadSubscriptions(userId, db);
   if (subscriptions.length === 0) {
     return { channel: reminder.channel, delivered: false, skipped: "no-subscriptions" };
   }
@@ -112,7 +116,7 @@ async function sendWebPush(
     } catch (error) {
       const statusCode = (error as { statusCode?: number }).statusCode;
       if (statusCode === 404 || statusCode === 410) {
-        await removeSubscription(userId, subscription);
+        await removeSubscription(userId, subscription, db);
         continue;
       }
       log("warn", "reminder.push_failed", {
@@ -132,15 +136,26 @@ async function sendWebPush(
 
 async function sendEmail(
   userId: string,
-  reminder: ReminderRecord
+  reminder: ReminderRecord,
+  db?: SupabaseClient
 ): Promise<ReminderDeliveryResult> {
   const config = getReminderEmailConfig();
   if (!config.configured || !config.apiKey) {
     return { channel: reminder.channel, delivered: false, skipped: "email-not-configured" };
   }
 
-  const profile = await getUserProfile(userId);
-  if (!profile.email) {
+  const profile = db
+    ? (
+        (
+          await db
+            .from("profiles")
+            .select("email")
+            .eq("id", userId)
+            .maybeSingle()
+        ).data as { email: string | null } | null
+      )
+    : await getUserProfile(userId);
+  if (!profile?.email) {
     return { channel: reminder.channel, delivered: false, skipped: "no-email-address" };
   }
 
@@ -181,13 +196,14 @@ async function sendEmail(
  */
 export async function deliverReminder(
   userId: string,
-  reminder: ReminderRecord
+  reminder: ReminderRecord,
+  db?: SupabaseClient
 ): Promise<ReminderDeliveryResult> {
   if (reminder.channel === "in_app") {
     return { channel: reminder.channel, delivered: true, skipped: null };
   }
   if (reminder.channel === "web_push") {
-    return sendWebPush(userId, reminder);
+    return sendWebPush(userId, reminder, db);
   }
-  return sendEmail(userId, reminder);
+  return sendEmail(userId, reminder, db);
 }
