@@ -11,14 +11,21 @@ export const noteLinkSchema = z.object({
   target_id: z.string().trim().min(1),
 });
 
-export const createNoteSchema = z.object({
+const noteFields = {
   title: z.string().trim().min(1).max(200),
-  content_markdown: z.string().default(""),
-  note_type: z.enum(["quick", "lecture", "meeting", "idea", "project"]).default("quick"),
-  links: z.array(noteLinkSchema).default([]),
+  content_markdown: z.string(),
+  note_type: z.enum(["quick", "lecture", "meeting", "idea", "project"]),
+  links: z.array(noteLinkSchema),
+};
+
+export const createNoteSchema = z.object({
+  ...noteFields,
+  content_markdown: noteFields.content_markdown.default(""),
+  note_type: noteFields.note_type.default("quick"),
+  links: noteFields.links.default([]),
 });
 
-export const updateNoteSchema = createNoteSchema.partial().extend({
+export const updateNoteSchema = z.object(noteFields).partial().extend({
   is_archived: z.boolean().optional(),
 });
 

@@ -9,13 +9,19 @@ const colorHex = z
   .trim()
   .regex(/^#[0-9a-fA-F]{6}$/, "Use a hex colour such as #7B7FDA");
 
-export const createSpaceSchema = z.object({
+const spaceFields = {
   name: z.string().trim().min(2, "Space name is too short").max(60),
-  color_hex: colorHex.default("#7B7FDA"),
-  icon: z.enum(SPACE_ICONS).default("layers"),
+  color_hex: colorHex,
+  icon: z.enum(SPACE_ICONS),
+};
+
+export const createSpaceSchema = z.object({
+  ...spaceFields,
+  color_hex: spaceFields.color_hex.default("#7B7FDA"),
+  icon: spaceFields.icon.default("layers"),
 });
 
-export const updateSpaceSchema = createSpaceSchema.partial();
+export const updateSpaceSchema = z.object(spaceFields).partial();
 
 export type CreateSpaceInput = z.infer<typeof createSpaceSchema>;
 export type UpdateSpaceInput = z.infer<typeof updateSpaceSchema>;

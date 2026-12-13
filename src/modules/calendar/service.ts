@@ -16,36 +16,40 @@ import { removeRemindersForTarget, scheduleReminder } from "@/modules/notificati
 import { getUserPreferences } from "@/modules/preferences/service";
 import { triggerAutoGCalSync } from "@/modules/integrations/gcal/service";
 
-export const createEventSchema = z.object({
+const eventFields = {
   title: z.string().trim().min(1).max(200),
   description: z.string().max(4000).nullable().optional(),
   space_id: z.string().nullable().optional(),
   task_id: z.string().nullable().optional(),
-  category: z
-    .enum([
-      "academic",
-      "personal",
-      "professional",
-      "meetings",
-      "projects",
-      "health_fitness",
-      "spiritual",
-    ])
-    .default("personal"),
+  category: z.enum([
+    "academic",
+    "personal",
+    "professional",
+    "meetings",
+    "projects",
+    "health_fitness",
+    "spiritual",
+  ]),
   start_at: z.string().datetime({ offset: true }),
   end_at: z.string().datetime({ offset: true }),
-  is_all_day: z.boolean().default(false),
+  is_all_day: z.boolean(),
   timezone: z.string().max(64).nullable().optional(),
   location: z.string().max(250).nullable().optional(),
   recurrence_rule: z.string().max(250).nullable().optional(),
-  source_type: z
-    .enum(["manual", "time_block", "gcal_external"])
-    .default("manual"),
-  is_busy: z.boolean().default(true),
+  source_type: z.enum(["manual", "time_block", "gcal_external"]),
+  is_busy: z.boolean(),
   reminder_minutes_before: z.number().int().min(0).max(10080).nullable().optional(),
+};
+
+export const createEventSchema = z.object({
+  ...eventFields,
+  category: eventFields.category.default("personal"),
+  is_all_day: eventFields.is_all_day.default(false),
+  source_type: eventFields.source_type.default("manual"),
+  is_busy: eventFields.is_busy.default(true),
 });
 
-export const updateEventSchema = createEventSchema.partial();
+export const updateEventSchema = z.object(eventFields).partial();
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;

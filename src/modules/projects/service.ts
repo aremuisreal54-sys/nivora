@@ -2,15 +2,21 @@ import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { demoProjects, type ProjectRecord } from "@/lib/demo-data";
 
-export const createProjectSchema = z.object({
+const projectFields = {
   title: z.string().trim().min(2).max(200),
-  description: z.string().max(2000).default(""),
+  description: z.string().max(2000),
   space_id: z.string().nullable().optional(),
   due_date: z.string().nullable().optional(),
-  color_hex: z.string().default("#988AA3"),
+  color_hex: z.string(),
+};
+
+export const createProjectSchema = z.object({
+  ...projectFields,
+  description: projectFields.description.default(""),
+  color_hex: projectFields.color_hex.default("#988AA3"),
 });
 
-export const updateProjectSchema = createProjectSchema.partial().extend({
+export const updateProjectSchema = z.object(projectFields).partial().extend({
   status: z.enum(["active", "on_hold", "completed", "archived"]).optional(),
 });
 

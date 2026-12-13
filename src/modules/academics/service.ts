@@ -11,37 +11,55 @@ import {
   type TaskStatus,
 } from "@/lib/demo-data";
 
-export const createAcademicSessionSchema = z.object({
+const academicSessionFields = {
   name: z.string().trim().min(2).max(100),
-  is_current: z.boolean().default(false),
+  is_current: z.boolean(),
+};
+
+export const createAcademicSessionSchema = z.object({
+  ...academicSessionFields,
+  is_current: academicSessionFields.is_current.default(false),
 });
 
-export const updateAcademicSessionSchema = createAcademicSessionSchema.partial();
+export const updateAcademicSessionSchema = z
+  .object(academicSessionFields)
+  .partial();
 
-const semesterFields = z.object({
+const semesterFields = {
   session_id: z.string().trim().min(1),
   name: z.string().trim().min(2).max(100),
   start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   end_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  is_current: z.boolean().default(false),
-});
+  is_current: z.boolean(),
+};
 
-export const createSemesterSchema = semesterFields.refine(
-  (input) => input.end_date >= input.start_date,
-  {
-    message: "End date must be on or after the start date",
-    path: ["end_date"],
-  }
-);
+export const createSemesterSchema = z
+  .object({
+    ...semesterFields,
+    is_current: semesterFields.is_current.default(false),
+  })
+  .refine(
+    (input) => input.end_date >= input.start_date,
+    {
+      message: "End date must be on or after the start date",
+      path: ["end_date"],
+    }
+  );
 
-export const updateSemesterSchema = semesterFields.partial();
+export const updateSemesterSchema = z.object(semesterFields).partial();
 
-export const createCourseSchema = z.object({
+const courseFields = {
   semester_id: z.string().optional(),
   code: z.string().trim().min(2).max(24),
   title: z.string().trim().min(2).max(200),
-  lecturer_name: z.string().max(120).default("TBA"),
-  color_hex: z.string().default("#68BC98"),
+  lecturer_name: z.string().max(120),
+  color_hex: z.string(),
+};
+
+export const createCourseSchema = z.object({
+  ...courseFields,
+  lecturer_name: courseFields.lecturer_name.default("TBA"),
+  color_hex: courseFields.color_hex.default("#68BC98"),
 });
 
 export const createAssignmentSchema = z.object({
@@ -516,7 +534,7 @@ export async function deleteAssignment(
   return true;
 }
 
-export const updateCourseSchema = createCourseSchema.partial().extend({
+export const updateCourseSchema = z.object(courseFields).partial().extend({
   description: z.string().max(2000).nullable().optional(),
   lecturer_contact: z.string().max(200).nullable().optional(),
   credit_units: z.number().int().min(0).max(30).nullable().optional(),
