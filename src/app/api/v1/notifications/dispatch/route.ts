@@ -5,6 +5,7 @@ import { getAuthenticatedUserId } from "@/lib/supabase/server";
 import {
   dispatchAllDueReminders,
   dispatchDueReminders,
+  dispatchDueRemindersForWorker,
 } from "@/modules/notifications/service";
 
 function secretsMatch(provided: string, expected: string): boolean {
@@ -46,10 +47,13 @@ export async function GET(request: NextRequest) {
   }
 }
 
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 /**
  * Dispatches due reminders. A signed-in browser session may dispatch its own
  * reminders; worker calls that target a user explicitly must present
- * CRON_SECRET as a bearer token.
+ * CRON_SECRET as a bearer token and use the server-only admin client.
  */
 export async function POST(request: NextRequest) {
   try {
@@ -57,16 +61,29 @@ export async function POST(request: NextRequest) {
       request.headers.get("x-user-id") ??
       new URL(request.url).searchParams.get("user_id");
 
-    let userId: string | null = null;
     if (explicitUserId) {
       if (!isCronRequest(request)) {
         return apiError("FORBIDDEN", "Invalid worker credential", 403);
       }
-      userId = explicitUserId;
-    } else {
-      userId = await getAuthenticatedUserId();
+      if (!UUID_PATTERN.test(explicitUserId)) {
+        return apiError("BAD_REQUEST", "A valid user id is required", 400);
+      }
+
+      const worker = await dispatchDueRemindersForWorker(explicitUserId);
+      if (!worker.configured) {
+        return apiError(
+          "SETUP_REQUIRED",
+          "SUPABASE_SERVICE_ROLE_KEY is required for background reminder dispatch.",
+          503
+        );
+      }
+      return apiOk({
+        dispatched: worker.dispatched,
+        deferred: worker.deferred,
+      });
     }
 
+    const userId = await getAuthenticatedUserId();
     if (!userId) return apiError("UNAUTHORIZED", "Authentication required", 401);
     const result = await dispatchDueReminders(userId);
     return apiOk(result);

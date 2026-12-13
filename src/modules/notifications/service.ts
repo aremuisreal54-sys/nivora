@@ -365,7 +365,7 @@ export async function dispatchDueReminders(
     const due = demoReminders.filter(
       (reminder) =>
         reminder.user_id === userId &&
-        reminder.status === "pending" &&
+        (reminder.status === "pending" || reminder.status === "queued") &&
         new Date(reminder.remind_at).getTime() <= new Date(nowIso).getTime() + 60000
     );
     const dispatched: ReminderRecord[] = [];
@@ -397,11 +397,13 @@ export async function dispatchDueReminders(
     return { dispatched, deferred };
   }
 
+  // Quiet hours park reminders as `queued`. They must be picked up again once
+  // quiet hours end, so both statuses are dispatchable and claimable.
   const { data, error } = await supabase
     .from("reminders")
     .select("*")
     .eq("user_id", userId)
-    .eq("status", "pending")
+    .in("status", ["pending", "queued"])
     .lte("remind_at", new Date(new Date(nowIso).getTime() + 60000).toISOString())
     .limit(100);
   if (error) throw new Error(error.message);
@@ -410,12 +412,14 @@ export async function dispatchDueReminders(
   const deferred: ReminderRecord[] = [];
   for (const reminder of (data ?? []) as ReminderRecord[]) {
     if (quiet && reminder.channel !== "in_app") {
-      const { error: queueError } = await supabase
-        .from("reminders")
-        .update({ status: "queued" })
-        .eq("id", reminder.id)
-        .eq("status", "pending");
-      if (queueError) throw new Error(queueError.message);
+      if (reminder.status !== "queued") {
+        const { error: queueError } = await supabase
+          .from("reminders")
+          .update({ status: "queued" })
+          .eq("id", reminder.id)
+          .eq("status", "pending");
+        if (queueError) throw new Error(queueError.message);
+      }
       deferred.push(reminder);
       continue;
     }
@@ -424,7 +428,7 @@ export async function dispatchDueReminders(
       .from("reminders")
       .update({ status: "sent", sent_at: nowIso })
       .eq("id", reminder.id)
-      .eq("status", "pending")
+      .in("status", ["pending", "queued"])
       .select()
       .maybeSingle();
     if (claimError) throw new Error(claimError.message);
@@ -457,6 +461,28 @@ export async function dispatchDueReminders(
 }
 
 /**
+ * Worker entry point for one user. The caller must already have verified the
+ * cron secret; this never falls back to the signed-in cookie client because a
+ * scheduler has no session and the row rules would silently return zero rows.
+ */
+export async function dispatchDueRemindersForWorker(
+  userId: string,
+  nowIso = new Date().toISOString()
+): Promise<{
+  configured: boolean;
+  dispatched: ReminderRecord[];
+  deferred: ReminderRecord[];
+}> {
+  const admin = createSupabaseAdminClient();
+  if (!admin) {
+    return { configured: false, dispatched: [], deferred: [] };
+  }
+
+  const result = await dispatchDueReminders(userId, nowIso, admin);
+  return { configured: true, ...result };
+}
+
+/**
  * Cron entry point: dispatches every user's due reminders without a browser
  * session. Requires the service-role key; returns a no-op when it is absent.
  */
@@ -464,19 +490,28 @@ export async function dispatchAllDueReminders(
   nowIso = new Date().toISOString()
 ): Promise<{
   users: number;
+  user_ids: string[];
   dispatched: number;
   deferred: number;
+  stalled: number;
   configured: boolean;
 }> {
   const admin = createSupabaseAdminClient();
   if (!admin) {
-    return { users: 0, dispatched: 0, deferred: 0, configured: false };
+    return {
+      users: 0,
+      user_ids: [],
+      dispatched: 0,
+      deferred: 0,
+      stalled: 0,
+      configured: false,
+    };
   }
 
   const { data, error } = await admin
     .from("reminders")
     .select("user_id")
-    .eq("status", "pending")
+    .in("status", ["pending", "queued"])
     .lte("remind_at", new Date(new Date(nowIso).getTime() + 60000).toISOString())
     .limit(2000);
   if (error) throw new Error(error.message);
@@ -487,13 +522,28 @@ export async function dispatchAllDueReminders(
 
   let dispatched = 0;
   let deferred = 0;
+  let stalled = 0;
   for (const userId of userIds) {
     const result = await dispatchDueReminders(userId, nowIso, admin);
     dispatched += result.dispatched.length;
     deferred += result.deferred.length;
+    // The user was selected because a reminder was due. Zero progress means the
+    // worker and the database disagree (for example, row rules or a filter
+    // mismatch), so surface it instead of reporting a silent success.
+    if (result.dispatched.length === 0 && result.deferred.length === 0) {
+      stalled += 1;
+      log("warn", "reminder.worker_no_progress", { userId });
+    }
   }
 
-  return { users: userIds.length, dispatched, deferred, configured: true };
+  return {
+    users: userIds.length,
+    user_ids: userIds,
+    dispatched,
+    deferred,
+    stalled,
+    configured: true,
+  };
 }
 
 export async function dismissReminder(
