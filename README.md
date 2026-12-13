@@ -112,7 +112,7 @@ Text is extracted per page in Node using `unpdf`. Scanned/image-only PDFs need O
 
 | Variable | Used for |
 | :--- | :--- |
-| `CRON_SECRET` | Bearer secret for the reminder dispatch worker when targeting an explicit user |
+| `CRON_SECRET` | Bearer secret for the reminder dispatch worker (`GET` cron and explicit `POST` calls) |
 | `NEXT_PUBLIC_APP_URL` | Public app URL |
 | `TOKEN_ENCRYPTION_KEY` | 32-byte hex key for stored OAuth tokens |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web Push (optional). Generate a pair with `npx web-push generate-vapid-keys`. |
@@ -123,6 +123,12 @@ Text is extracted per page in Node using `unpdf`. Scanned/image-only PDFs need O
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only privileged operations |
 
 Web Push and email are optional. Without their credentials, in-app reminders still work and the Settings page explains what is missing. Never expose service-role or private keys with a `NEXT_PUBLIC_` prefix, and never commit `.env.local`.
+
+### Background reminders
+
+`GET /api/v1/notifications/dispatch` is the reminder worker. `vercel.json` calls it every five minutes with `Authorization: Bearer $CRON_SECRET`, so reminders fire without an open browser tab. The worker uses `SUPABASE_SERVICE_ROLE_KEY` because a scheduler has no signed-in session, and it filters every query by `user_id`. Reminders deferred by quiet hours are stored as `queued` and retried on the next run. The response lists the `user_ids` that had due reminders plus `dispatched`, `deferred`, and `stalled` counts.
+
+Email delivery reads the recipient address from the Supabase auth record, since `public.profiles` intentionally has no email column. Set both `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` in the hosting environment; without the service-role key the worker returns `503 SETUP_REQUIRED` instead of silently dispatching nothing.
 
 ## Feature map
 
