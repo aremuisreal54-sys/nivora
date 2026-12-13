@@ -1,4 +1,5 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { log } from "@/lib/logger";
 import { demoStudyDocuments } from "@/lib/demo-data";
 import { generateStudyResultWithGemini } from "./ai";
 import { generateLocalStudyResult } from "./local-generator";
@@ -191,8 +192,11 @@ export async function createStudyDocument(
     });
 
   if (uploadError) {
+    log("error", "study.storage_upload_failed", {
+      code: uploadError.name,
+    });
     throw new StudySetupError(
-      `Could not store the PDF in Supabase Storage. Confirm the nivora-attachments bucket exists (run migration 0002), then try again. (${uploadError.message})`
+      "Could not store the PDF in Supabase Storage. Confirm the nivora-attachments bucket exists (run migration 0002), then try again."
     );
   }
 

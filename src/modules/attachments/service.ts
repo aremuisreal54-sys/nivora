@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { log } from "@/lib/logger";
 import { demoAttachments, type AttachmentRecord } from "@/lib/demo-data";
 
 const STORAGE_BUCKET = "nivora-attachments";
@@ -117,8 +118,12 @@ export async function uploadAttachment(
     .from(STORAGE_BUCKET)
     .upload(storagePath, bytes, { contentType: mimeType, upsert: false });
   if (uploadError) {
+    log("error", "attachment.storage_upload_failed", {
+      target_type: input.target_type,
+      code: uploadError.name,
+    });
     throw new AttachmentSetupError(
-      `Could not store the attachment. Confirm the nivora-attachments bucket exists (run migration 0002), then try again. (${uploadError.message})`
+      "Could not store the attachment. Confirm the nivora-attachments bucket exists (run migration 0002), then try again."
     );
   }
 
