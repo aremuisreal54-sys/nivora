@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import {
   approveDemoProposal,
   revertDemoAction,
@@ -19,18 +19,30 @@ describe("NOVA & Calendar Integration Guards", () => {
     expect(demoTasks.length).toBe(beforeCount);
   });
 
-  it("stages and approves a daily plan proposal and logs undoable actions", async () => {
+  it("schedules a day plan directly and logs undoable actions", async () => {
     const eventsBefore = demoEvents.length;
-    const actionsBefore = demoActions.length;
 
-    const reply = await runNovaTurn("demo-user", "Plan my day around lectures");
+    const reply = await runNovaTurn("demo-user", "Schedule my day around lectures");
+    // NOVA should auto-schedule into the calendar (and sync to Google Calendar when connected).
+    expect(reply.proposal).toBeDefined();
+    expect(reply.proposal!.status).toBe("approved");
+    expect(reply.message.toLowerCase()).toContain("calendar");
+
+    expect(demoEvents.length).toBeGreaterThan(eventsBefore);
+    // at least one action should have been logged for the created time blocks
+    const created = demoActions.find(
+      (a) => a.action_type === "create_event" && !a.is_reverted
+    );
+    expect(created).toBeDefined();
+  });
+
+  it("stages a proposal when the user asks to review options first", async () => {
+    const reply = await runNovaTurn("demo-user", "Propose a plan for my day (don't apply)");
     expect(reply.proposal).toBeDefined();
     expect(reply.proposal!.status).toBe("pending");
 
     const approved = approveDemoProposal(reply.proposal!.id);
     expect(approved?.status).toBe("approved");
-    expect(demoEvents.length).toBeGreaterThanOrEqual(eventsBefore);
-    expect(demoActions.length).toBeGreaterThanOrEqual(actionsBefore);
   });
 
   it("excludes projected occurrences by source_id when editing an existing event", () => {

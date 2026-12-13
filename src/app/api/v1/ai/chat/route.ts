@@ -1,6 +1,9 @@
-import { NextRequest } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { apiError, apiOk, handleApiError } from "@/lib/api/response";
+import { consumeAiRequest } from "@/lib/ai-usage";
+import { isGeminiConfigured } from "@/lib/env";
+import { rateLimit, rateLimitHeaders } from "@/lib/rate-limit";
 import { getAuthenticatedUserId } from "@/lib/supabase/server";
 import { runNovaTurn, type NovaReply } from "@/modules/ai-nova/orchestrator";
 
@@ -92,18 +95,62 @@ export async function POST(request: NextRequest) {
   try {
     const userId = await getAuthenticatedUserId();
     if (!userId) return apiError("UNAUTHORIZED", "Authentication required", 401);
+
+    const limit = 20;
+    const rl = rateLimit({ key: `ai:chat:${userId}`, limit, windowMs: 60_000 });
+    const rlHeaders = rateLimitHeaders(rl, limit);
+    if (!rl.ok) {
+      return NextResponse.json(
+        { ok: false, error: { code: "RATE_LIMITED", message: "Too many NOVA requests. Please wait a minute and try again." } },
+        { status: 429, headers: { "Cache-Control": "no-store", ...rlHeaders } }
+      );
+    }
+
     const body = await request.json();
     const { message, conversation_id } = chatSchema.parse(body);
+
+    if (isGeminiConfigured()) {
+      const usage = await consumeAiRequest(userId);
+      if (!usage.allowed) {
+        if (usage.block === "authentication") {
+          return apiError("UNAUTHORIZED", "Authentication required", 401);
+        }
+        return NextResponse.json(
+          {
+            ok: false,
+            error: {
+              code: "RATE_LIMITED",
+              message:
+                usage.block === "monthly"
+                  ? "NOVA's monthly AI budget is exhausted. Please try again next month."
+                  : "You've reached today's AI limit. Please try again after midnight UTC.",
+            },
+          },
+          {
+            status: 429,
+            headers: {
+              "Cache-Control": "no-store",
+              "Retry-After": String(usage.retryAfterSeconds),
+              ...rlHeaders,
+            },
+          }
+        );
+      }
+    }
 
     const wantsStream = (request.headers.get("accept") ?? "").includes(
       "text/event-stream"
     );
     if (wantsStream) {
-      return sseResponse(userId, message, conversation_id ?? null);
+      const response = sseResponse(userId, message, conversation_id ?? null);
+      for (const [k, v] of Object.entries(rlHeaders)) response.headers.set(k, v);
+      return response;
     }
 
     const reply = await runNovaTurn(userId, message, conversation_id ?? null);
-    return apiOk(reply);
+    const res = apiOk(reply);
+    for (const [k, v] of Object.entries(rlHeaders)) res.headers.set(k, v);
+    return res;
   } catch (err) {
     return handleApiError(err);
   }

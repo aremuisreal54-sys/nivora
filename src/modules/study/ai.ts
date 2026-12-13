@@ -1,5 +1,5 @@
 import { GoogleGenAI, Type } from "@google/genai";
-import { getGeminiApiKey, getGeminiModel } from "@/lib/env";
+import { getGeminiApiKey, getGeminiModel, getGeminiTimeoutMs } from "@/lib/env";
 import { log } from "@/lib/logger";
 import type {
   StudyDifficulty,
@@ -238,7 +238,10 @@ export async function generateStudyResultWithGemini(
   ].join("\n");
 
   try {
-    const ai = new GoogleGenAI({ apiKey });
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: { timeout: getGeminiTimeoutMs() },
+    });
     const response = await ai.models.generateContent({
       model: getGeminiModel(),
       contents: prompt,
