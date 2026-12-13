@@ -69,6 +69,18 @@ function demoFriendshipState(otherId: string): {
   return friendshipStateFor(SELF_ID, otherId, demoCommunity.friendships);
 }
 
+function demoIsAcceptedFriend(userId: string, otherId: string): boolean {
+  if (userId === otherId) return false;
+  return demoCommunity.friendships.some(
+    (friendship) =>
+      friendship.status === "accepted" &&
+      ((friendship.requester_id === userId &&
+        friendship.addressee_id === otherId) ||
+        (friendship.requester_id === otherId &&
+          friendship.addressee_id === userId))
+  );
+}
+
 function toDemoMember(userId: string): CommunityMember | null {
   const isSelf = userId === SELF_ID;
   const peer = demoPeer(userId);
@@ -132,6 +144,7 @@ function demoMessageRecord(message: {
   sender_id: string;
   group_id: string | null;
   room_id: string | null;
+  direct_user_id: string | null;
   body: string;
   created_at: string;
 }): CommunityMessage {
@@ -325,6 +338,7 @@ interface MessageRow {
   sender_id: string;
   group_id: string | null;
   room_id: string | null;
+  direct_user_id: string | null;
   body: string;
   created_at: string;
 }
@@ -598,7 +612,7 @@ export async function getCommunityOverview(
 
 export async function getCommunityConversation(
   userId: string,
-  target: { groupId?: string; roomId?: string }
+  target: { groupId?: string; roomId?: string; friendId?: string }
 ): Promise<CommunityConversation | null> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) return demoConversation(target);
@@ -606,6 +620,65 @@ export async function getCommunityConversation(
   const profile = await getUserProfile(userId);
   const selfName = profile.full_name?.trim() || "You";
   const selfRole = profile.role;
+
+  if (target.friendId) {
+    if (!(await isAcceptedFriend(supabase, userId, target.friendId))) {
+      return null;
+    }
+
+    const [messagesResult, profileMap] = await Promise.all([
+      supabase
+        .from("community_messages")
+        .select("*")
+        .in("sender_id", [userId, target.friendId])
+        .in("direct_user_id", [userId, target.friendId])
+        .order("created_at", { ascending: true })
+        .limit(200),
+      loadProfiles(supabase, [userId, target.friendId]),
+    ]);
+    if (messagesResult.error) throw communityTableError(messagesResult.error);
+
+    const messageRows = ((messagesResult.data ?? []) as MessageRow[]).filter(
+      (row) =>
+        row.direct_user_id &&
+        ((row.sender_id === userId &&
+          row.direct_user_id === target.friendId) ||
+          (row.sender_id === target.friendId &&
+            row.direct_user_id === userId))
+    );
+    const peer = {
+      user_id: target.friendId,
+      full_name: profileName(
+        target.friendId,
+        userId,
+        selfName,
+        profileMap
+      ),
+      avatar_url: profileMap.get(target.friendId)?.avatar_url ?? null,
+      role: profileRole(target.friendId, userId, selfRole, profileMap),
+      is_self: false,
+    };
+    const selfMember = {
+      user_id: userId,
+      full_name: selfName,
+      avatar_url: profileMap.get(userId)?.avatar_url ?? null,
+      role: selfRole,
+      is_self: true,
+    };
+
+    return {
+      group: null,
+      room: null,
+      peer,
+      members: [selfMember, peer],
+      messages: messageRows.map((row) => ({
+        ...row,
+        sender_name: profileName(row.sender_id, userId, selfName, profileMap),
+        is_self: row.sender_id === userId,
+      })),
+      materials: [],
+    };
+  }
 
   if (target.groupId) {
     const { data: group, error } = await supabase
@@ -665,6 +738,7 @@ export async function getCommunityConversation(
         created_at: group.created_at,
       },
       room: null,
+      peer: null,
       members: memberRows.map((row) => ({
         user_id: row.user_id,
         full_name: profileName(row.user_id, userId, selfName, profileMap),
@@ -684,17 +758,19 @@ export async function getCommunityConversation(
             is_self: row.sender_id === userId,
           }))
         : [],
-      materials: materialRows.map((row) => ({
-        id: row.id,
-        owner_id: row.owner_id,
-        owner_name: profileName(row.owner_id, userId, selfName, profileMap),
-        group_id: row.group_id,
-        room_id: row.room_id,
-        title: row.title,
-        description: row.description ?? "",
-        url: row.url,
-        created_at: row.created_at,
-      })),
+      materials: mine
+        ? materialRows.map((row) => ({
+            id: row.id,
+            owner_id: row.owner_id,
+            owner_name: profileName(row.owner_id, userId, selfName, profileMap),
+            group_id: row.group_id,
+            room_id: row.room_id,
+            title: row.title,
+            description: row.description ?? "",
+            url: row.url,
+            created_at: row.created_at,
+          }))
+        : [],
     };
   }
 
@@ -761,6 +837,7 @@ export async function getCommunityConversation(
       is_host: room.host_id === userId,
       created_at: room.created_at,
     },
+    peer: null,
     members: participantRows.map((row) => ({
       user_id: row.user_id,
       full_name: profileName(row.user_id, userId, selfName, profileMap),
@@ -792,7 +869,32 @@ export async function getCommunityConversation(
 function demoConversation(target: {
   groupId?: string;
   roomId?: string;
+  friendId?: string;
 }): CommunityConversation | null {
+  if (target.friendId) {
+    if (!demoIsAcceptedFriend(SELF_ID, target.friendId)) return null;
+    const members = demoConversationMembers([SELF_ID, target.friendId]);
+    const peer = members.find((member) => !member.is_self) ?? null;
+    return {
+      group: null,
+      room: null,
+      peer,
+      members,
+      messages: demoCommunity.messages
+        .filter(
+          (message) =>
+            message.direct_user_id &&
+            ((message.sender_id === SELF_ID &&
+              message.direct_user_id === target.friendId) ||
+              (message.sender_id === target.friendId &&
+                message.direct_user_id === SELF_ID))
+        )
+        .sort((a, b) => a.created_at.localeCompare(b.created_at))
+        .map(demoMessageRecord),
+      materials: [],
+    };
+  }
+
   if (target.groupId) {
     const group = demoCommunity.groups.find(
       (item) => item.id === target.groupId
@@ -805,6 +907,7 @@ function demoConversation(target: {
     return {
       group: demoGroupRecord(group),
       room: null,
+      peer: null,
       members: demoConversationMembers(
         members.map((member) => member.user_id)
       ),
@@ -833,6 +936,7 @@ function demoConversation(target: {
   return {
     group: null,
     room: demoRoomRecord(room),
+    peer: null,
     members: demoConversationMembers(
       participants.map((participant) => participant.user_id)
     ),
@@ -862,6 +966,192 @@ async function loadProfiles(
   return new Map(
     ((data ?? []) as ProfileRow[]).map((row) => [row.id, row])
   );
+}
+
+async function isAcceptedFriend(
+  supabase: NonNullable<
+    Awaited<ReturnType<typeof createSupabaseServerClient>>
+  >,
+  userId: string,
+  otherId: string
+): Promise<boolean> {
+  if (userId === otherId) return false;
+  const [forward, backward] = await Promise.all([
+    supabase
+      .from("community_friendships")
+      .select("id, status")
+      .eq("requester_id", userId)
+      .eq("addressee_id", otherId)
+      .eq("status", "accepted")
+      .maybeSingle(),
+    supabase
+      .from("community_friendships")
+      .select("id, status")
+      .eq("requester_id", otherId)
+      .eq("addressee_id", userId)
+      .eq("status", "accepted")
+      .maybeSingle(),
+  ]);
+  if (forward.error) throw communityTableError(forward.error);
+  if (backward.error) throw communityTableError(backward.error);
+  return Boolean(forward.data || backward.data);
+}
+
+async function requireAcceptedFriend(
+  supabase: NonNullable<
+    Awaited<ReturnType<typeof createSupabaseServerClient>>
+  >,
+  userId: string,
+  friendId: string
+): Promise<void> {
+  if (!(await isAcceptedFriend(supabase, userId, friendId))) {
+    throw new ServiceError(
+      "FORBIDDEN",
+      "Direct messages are only available between accepted friends.",
+      403
+    );
+  }
+}
+
+export interface CallAuthorization {
+  allowed: boolean;
+  reason: string | null;
+  can_present: boolean;
+}
+
+/**
+ * Server-side gate for Community calls. The client still does the WebRTC
+ * negotiation, but a call overlay cannot be opened unless the caller is an
+ * accepted friend (direct) or a member/participant/host (group/room).
+ */
+export async function authorizeCommunityCall(
+  userId: string,
+  target: { kind: "group" | "room" | "direct"; id: string }
+): Promise<CallAuthorization> {
+  const supabase = await createSupabaseServerClient();
+  const profile = await getUserProfile(userId);
+  const isTeacher = profile.role === "teacher";
+
+  if (!supabase) {
+    if (target.kind === "direct") {
+      const allowed = demoIsAcceptedFriend(userId, target.id);
+      return {
+        allowed,
+        reason: allowed
+          ? null
+          : "Direct calls are only available between accepted friends.",
+        can_present: false,
+      };
+    }
+    if (target.kind === "group") {
+      const group = demoCommunity.groups.find((item) => item.id === target.id);
+      if (!group) return { allowed: false, reason: "Group not found.", can_present: false };
+      const isMember = demoCommunity.groupMembers.some(
+        (member) => member.group_id === group.id && member.user_id === userId
+      );
+      const allowed = isMember || group.owner_id === userId;
+      return {
+        allowed,
+        reason: allowed ? null : "Join this group before starting a call.",
+        can_present:
+          allowed &&
+          (isTeacher ||
+            group.owner_id === userId ||
+            Boolean(
+              demoCommunity.groupMembers.find(
+                (member) =>
+                  member.group_id === group.id &&
+                  member.user_id === userId &&
+                  member.role === "owner"
+              )
+            )),
+      };
+    }
+    const room = demoCommunity.rooms.find((item) => item.id === target.id);
+    if (!room) return { allowed: false, reason: "Class room not found.", can_present: false };
+    if (room.status === "ended") {
+      return { allowed: false, reason: "This room has ended.", can_present: false };
+    }
+    const isParticipant = demoCommunity.roomParticipants.some(
+      (participant) =>
+        participant.room_id === room.id && participant.user_id === userId
+    );
+    const allowed = isParticipant || room.host_id === userId;
+    return {
+      allowed,
+      reason: allowed ? null : "Join this room before starting a call.",
+      can_present: allowed && (isTeacher || room.host_id === userId),
+    };
+  }
+
+  if (target.kind === "direct") {
+    const allowed = await isAcceptedFriend(supabase, userId, target.id);
+    return {
+      allowed,
+      reason: allowed
+        ? null
+        : "Direct calls are only available between accepted friends.",
+      can_present: false,
+    };
+  }
+
+  if (target.kind === "group") {
+    const [groupResult, memberResult] = await Promise.all([
+      supabase
+        .from("community_groups")
+        .select("owner_id")
+        .eq("id", target.id)
+        .maybeSingle(),
+      supabase
+        .from("community_group_members")
+        .select("role")
+        .eq("group_id", target.id)
+        .eq("user_id", userId)
+        .maybeSingle(),
+    ]);
+    if (groupResult.error) throw communityTableError(groupResult.error);
+    if (memberResult.error) throw communityTableError(memberResult.error);
+    if (!groupResult.data) {
+      return { allowed: false, reason: "Group not found.", can_present: false };
+    }
+    const isOwner =
+      groupResult.data.owner_id === userId || memberResult.data?.role === "owner";
+    const allowed = Boolean(memberResult.data) || isOwner;
+    return {
+      allowed,
+      reason: allowed ? null : "Join this group before starting a call.",
+      can_present: allowed && (isTeacher || isOwner),
+    };
+  }
+
+  const [roomResult, participantResult] = await Promise.all([
+    supabase
+      .from("community_rooms")
+      .select("host_id, status")
+      .eq("id", target.id)
+      .maybeSingle(),
+    supabase
+      .from("community_room_participants")
+      .select("user_id")
+      .eq("room_id", target.id)
+      .eq("user_id", userId)
+      .maybeSingle(),
+  ]);
+  if (roomResult.error) throw communityTableError(roomResult.error);
+  if (participantResult.error) throw communityTableError(participantResult.error);
+  if (!roomResult.data) {
+    return { allowed: false, reason: "Class room not found.", can_present: false };
+  }
+  if (roomResult.data.status === "ended") {
+    return { allowed: false, reason: "This room has ended.", can_present: false };
+  }
+  const isHost = roomResult.data.host_id === userId;
+  const allowed = isHost || Boolean(participantResult.data);
+  return {
+    allowed,
+    reason: allowed ? null : "Join this room before starting a call.",
+    can_present: allowed && (isTeacher || isHost),
+  };
 }
 
 export async function sendCommunityFriendRequest(
@@ -1245,7 +1535,12 @@ export async function updateCommunityRoom(
 
 export async function sendCommunityMessage(
   userId: string,
-  input: { group_id?: string; room_id?: string; body: string }
+  input: {
+    group_id?: string;
+    room_id?: string;
+    friend_id?: string;
+    body: string;
+  }
 ): Promise<CommunityMessage> {
   const supabase = await createSupabaseServerClient();
   if (!supabase) {
@@ -1268,12 +1563,23 @@ export async function sendCommunityMessage(
       );
       if (room?.status === "ended") throw new ServiceError("BAD_REQUEST", "This room has ended.");
     }
+    if (
+      input.friend_id &&
+      !demoIsAcceptedFriend(userId, input.friend_id)
+    ) {
+      throw new ServiceError(
+        "FORBIDDEN",
+        "Direct messages are only available between accepted friends.",
+        403
+      );
+    }
 
     const message = {
       id: newDemoId("msg"),
       sender_id: userId,
       group_id: input.group_id ?? null,
       room_id: input.room_id ?? null,
+      direct_user_id: input.friend_id ?? null,
       body: input.body,
       created_at: new Date().toISOString(),
     };
@@ -1314,6 +1620,9 @@ export async function sendCommunityMessage(
       throw new ServiceError("BAD_REQUEST", "This room has ended.");
     }
   }
+  if (input.friend_id) {
+    await requireAcceptedFriend(supabase, userId, input.friend_id);
+  }
 
   const { data, error } = await supabase
     .from("community_messages")
@@ -1321,6 +1630,7 @@ export async function sendCommunityMessage(
       sender_id: userId,
       group_id: input.group_id ?? null,
       room_id: input.room_id ?? null,
+      direct_user_id: input.friend_id ?? null,
       body: input.body,
     })
     .select("*")
@@ -1387,14 +1697,28 @@ export async function createCommunityMaterial(
     if (!member) throw new ServiceError("FORBIDDEN", "Join this group before sharing materials.", 403);
   }
   if (input.room_id) {
-    const { data: room, error } = await supabase
-      .from("community_rooms")
-      .select("status")
-      .eq("id", input.room_id)
-      .maybeSingle();
-    if (error) throw communityTableError(error);
+    const [roomResult, participantResult] = await Promise.all([
+      supabase
+        .from("community_rooms")
+        .select("status, host_id")
+        .eq("id", input.room_id)
+        .maybeSingle(),
+      supabase
+        .from("community_room_participants")
+        .select("user_id")
+        .eq("room_id", input.room_id)
+        .eq("user_id", userId)
+        .maybeSingle(),
+    ]);
+    if (roomResult.error) throw communityTableError(roomResult.error);
+    if (participantResult.error) throw communityTableError(participantResult.error);
+    const room = roomResult.data as { status: RoomStatus; host_id: string } | null;
     if (!room) throw new ServiceError("NOT_FOUND", "Class room not found.", 404);
     if (room.status === "ended") throw new ServiceError("BAD_REQUEST", "This room has ended.");
+    const isParticipant = Boolean(participantResult.data) || room.host_id === userId;
+    if (!isParticipant) {
+      throw new ServiceError("FORBIDDEN", "Join this room before sharing materials.", 403);
+    }
   }
 
   const { data, error } = await supabase

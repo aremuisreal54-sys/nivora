@@ -66,21 +66,25 @@ export interface CommunityMessage {
   sender_name: string;
   group_id: string | null;
   room_id: string | null;
+  direct_user_id: string | null;
   body: string;
   created_at: string;
+  is_self: boolean;
+}
+
+export interface CommunityConversationMember {
+  user_id: string;
+  full_name: string;
+  avatar_url: string | null;
+  role: CommunityRole;
   is_self: boolean;
 }
 
 export interface CommunityConversation {
   group: CommunityGroup | null;
   room: CommunityRoom | null;
-  members: Array<{
-    user_id: string;
-    full_name: string;
-    avatar_url: string | null;
-    role: CommunityRole;
-    is_self: boolean;
-  }>;
+  peer: CommunityConversationMember | null;
+  members: CommunityConversationMember[];
   messages: CommunityMessage[];
   materials: CommunityMaterial[];
 }

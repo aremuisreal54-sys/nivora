@@ -70,6 +70,7 @@ export interface DemoMessage {
   sender_id: string;
   group_id: string | null;
   room_id: string | null;
+  direct_user_id: string | null;
   body: string;
   created_at: string;
 }
@@ -324,6 +325,7 @@ const demoMessagesSeed: DemoMessage[] = [
     sender_id: "peer-priya",
     group_id: "group-cs301",
     room_id: null,
+    direct_user_id: null,
     body: "Hi everyone — shall we meet Thursday at 4pm for the graph problem set?",
     created_at: minutesAgo(180),
   },
@@ -332,6 +334,7 @@ const demoMessagesSeed: DemoMessage[] = [
     sender_id: "peer-marcus",
     group_id: "group-cs301",
     room_id: null,
+    direct_user_id: null,
     body: "Works for me. I'll bring the Dijkstra notes.",
     created_at: minutesAgo(172),
   },
@@ -340,6 +343,7 @@ const demoMessagesSeed: DemoMessage[] = [
     sender_id: "peer-elena",
     group_id: "group-cs301",
     room_id: null,
+    direct_user_id: null,
     body: "I'll join for the first 20 minutes if you want to check your approach.",
     created_at: minutesAgo(160),
   },
@@ -348,6 +352,7 @@ const demoMessagesSeed: DemoMessage[] = [
     sender_id: "demo-user",
     group_id: "group-cs301",
     room_id: null,
+    direct_user_id: null,
     body: "Thursday 4pm is good. I'll book the library room.",
     created_at: minutesAgo(150),
   },
@@ -356,6 +361,7 @@ const demoMessagesSeed: DemoMessage[] = [
     sender_id: "peer-james",
     group_id: "group-capstone",
     room_id: null,
+    direct_user_id: null,
     body: "Sprint 3 brief is up. Please add your demo tasks before Friday.",
     created_at: minutesAgo(1200),
   },
@@ -364,6 +370,7 @@ const demoMessagesSeed: DemoMessage[] = [
     sender_id: "peer-daniel",
     group_id: "group-capstone",
     room_id: null,
+    direct_user_id: null,
     body: "API integration is done. Starting on the onboarding polish now.",
     created_at: minutesAgo(1180),
   },
@@ -372,6 +379,7 @@ const demoMessagesSeed: DemoMessage[] = [
     sender_id: "peer-elena",
     group_id: null,
     room_id: "room-algorithms",
+    direct_user_id: null,
     body: "Welcome! Slides are in Materials. We'll start with Dijkstra in a minute.",
     created_at: minutesAgo(11),
   },
@@ -380,6 +388,7 @@ const demoMessagesSeed: DemoMessage[] = [
     sender_id: "peer-priya",
     group_id: null,
     room_id: "room-algorithms",
+    direct_user_id: null,
     body: "Can we revisit the priority queue part?",
     created_at: minutesAgo(8),
   },
@@ -388,6 +397,7 @@ const demoMessagesSeed: DemoMessage[] = [
     sender_id: "demo-user",
     group_id: null,
     room_id: "room-algorithms",
+    direct_user_id: null,
     body: "Yes please — the decrease-key step is the confusing bit.",
     created_at: minutesAgo(7),
   },
@@ -396,6 +406,7 @@ const demoMessagesSeed: DemoMessage[] = [
     sender_id: "peer-james",
     group_id: null,
     room_id: "room-review",
+    direct_user_id: null,
     body: "Room opens 20 minutes early on Friday. Add your questions to Materials.",
     created_at: minutesAgo(60 * 4),
   },

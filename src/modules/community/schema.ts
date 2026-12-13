@@ -3,7 +3,9 @@ import { z } from "zod";
 const targetRefinement = (value: {
   group_id?: string;
   room_id?: string;
-}): boolean => Boolean(value.group_id) !== Boolean(value.room_id);
+  friend_id?: string;
+}): boolean =>
+  [value.group_id, value.room_id, value.friend_id].filter(Boolean).length === 1;
 
 export const sendFriendRequestSchema = z.object({
   user_id: z.string().min(1, "Choose a person to add"),
@@ -38,10 +40,11 @@ export const communityMessageSchema = z
   .object({
     group_id: z.string().min(1).optional(),
     room_id: z.string().min(1).optional(),
+    friend_id: z.string().min(1).optional(),
     body: z.string().trim().min(1, "Write a message first").max(2000),
   })
   .refine(targetRefinement, {
-    message: "Provide exactly one of group_id or room_id",
+    message: "Provide exactly one of group_id, room_id, or friend_id",
   });
 
 export const communityMaterialSchema = z
@@ -107,6 +110,7 @@ export function friendshipStateFor(
 export function hasConversationTarget(value: {
   group_id?: string;
   room_id?: string;
+  friend_id?: string;
 }): boolean {
   return targetRefinement(value);
 }

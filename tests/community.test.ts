@@ -88,7 +88,20 @@ describe("community message and material validation", () => {
     ).toBe(true);
     expect(
       communityMessageSchema.safeParse({
+        friend_id: OTHER,
+        body: "Hello",
+      }).success
+    ).toBe(true);
+    expect(
+      communityMessageSchema.safeParse({
         group_id: "g-1",
+        room_id: "r-1",
+        body: "Hello",
+      }).success
+    ).toBe(false);
+    expect(
+      communityMessageSchema.safeParse({
+        friend_id: OTHER,
         room_id: "r-1",
         body: "Hello",
       }).success
@@ -130,8 +143,10 @@ describe("community message and material validation", () => {
   it("provides a shared target helper", () => {
     expect(hasConversationTarget({ group_id: "g" })).toBe(true);
     expect(hasConversationTarget({ room_id: "r" })).toBe(true);
+    expect(hasConversationTarget({ friend_id: "f" })).toBe(true);
     expect(hasConversationTarget({})).toBe(false);
     expect(hasConversationTarget({ group_id: "g", room_id: "r" })).toBe(false);
+    expect(hasConversationTarget({ group_id: "g", friend_id: "f" })).toBe(false);
   });
 });
 

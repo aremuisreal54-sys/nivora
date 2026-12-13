@@ -10,10 +10,13 @@ export async function GET(request: NextRequest) {
 
     const groupId = request.nextUrl.searchParams.get("groupId") ?? undefined;
     const roomId = request.nextUrl.searchParams.get("roomId") ?? undefined;
-    if (Boolean(groupId) === Boolean(roomId)) {
+    const friendId = request.nextUrl.searchParams.get("friendId") ?? undefined;
+    if (
+      [groupId, roomId, friendId].filter(Boolean).length !== 1
+    ) {
       return apiError(
         "BAD_REQUEST",
-        "Provide exactly one of groupId or roomId",
+        "Provide exactly one of groupId, roomId, or friendId",
         400
       );
     }
@@ -21,6 +24,7 @@ export async function GET(request: NextRequest) {
     const conversation = await getCommunityConversation(userId, {
       groupId,
       roomId,
+      friendId,
     });
     if (!conversation) {
       return apiError("NOT_FOUND", "Conversation not found", 404);

@@ -335,21 +335,21 @@ function Tile({
         </div>
       )}
 
-      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/80 to-transparent px-2.5 pb-2 pt-6 text-[11px] text-white">
+      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/80 to-transparent px-2.5 pb-2 pt-6 text-xs text-white">
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="truncate font-medium">
             {peer.name}
             {self ? " (you)" : ""}
           </span>
           {peer.role === "teacher" && (
-            <span className="rounded-full bg-amber-400/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-amber-200">
+            <span className="rounded-full bg-amber-400/20 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-amber-200">
               Teacher
             </span>
           )}
         </span>
         <span className="flex items-center gap-1.5">
           {peer.presenting && (
-            <span className="flex items-center gap-1 rounded-full bg-fuchsia-500/25 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-fuchsia-100">
+            <span className="flex items-center gap-1 rounded-full bg-fuchsia-500/25 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-fuchsia-100">
               <Presentation className="h-2.5 w-2.5" /> Live
             </span>
           )}
@@ -556,7 +556,7 @@ export function CommunityCallOverlay({
 
         const channel: RealtimeChannel = supabase.channel(
           `nivora-call-${viewTarget().channelKey}`,
-          { config: { broadcast: { self: false } } }
+          { config: { broadcast: { self: false }, private: true } }
         );
 
         const realtimeTransport: Transport = {
@@ -1337,20 +1337,20 @@ export function CommunityCallOverlay({
               {target.title}
             </h2>
             {status === "live" ? (
-              <span className="flex items-center gap-1 rounded-full border border-rose-400/40 bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-rose-200">
+              <span className="flex items-center gap-1 rounded-full border border-rose-400/40 bg-rose-500/15 px-2 py-0.5 text-xs font-semibold uppercase tracking-[0.14em] text-rose-200">
                 <Radio className="h-3 w-3 animate-pulse" /> Live
               </span>
             ) : status === "connecting" ? (
-              <span className="flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-300">
+              <span className="flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-xs font-semibold uppercase tracking-[0.14em] text-zinc-300">
                 <Loader2 className="h-3 w-3 animate-spin" /> Connecting
               </span>
             ) : (
-              <span className="rounded-full border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-200">
+              <span className="rounded-full border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-xs font-semibold uppercase tracking-[0.14em] text-amber-200">
                 Needs attention
               </span>
             )}
           </div>
-          <p className="mt-1 truncate text-[11px] text-zinc-400">
+          <p className="mt-1 truncate text-xs text-zinc-400">
             {target.subtitle ? `${target.subtitle} · ` : ""}
             {peers.length} in call ·{" "}
             {transportMode === "local"
@@ -1421,7 +1421,7 @@ export function CommunityCallOverlay({
                 )}
               </div>
               {warning && (
-                <div className="flex items-start gap-2 rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-100">
+                <div className="flex items-start gap-2 rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                   <span>{warning}</span>
                 </div>
@@ -1434,11 +1434,11 @@ export function CommunityCallOverlay({
           <aside className="nv-call-card flex min-h-[20rem] shrink-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-zinc-950/65 backdrop-blur-xl lg:w-[24rem] xl:w-[30rem]">
             <div className="flex items-center justify-between gap-2 border-b border-white/10 px-3 py-2.5">
               <div className="min-w-0">
-                <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-400">
+                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-zinc-400">
                   <Presentation className="h-3.5 w-3.5 text-fuchsia-300" />
                   Live slides
                 </p>
-                <p className="truncate text-[11px] text-zinc-500">
+                <p className="truncate text-xs text-zinc-500">
                   {deck
                     ? `${deck.presenterId === target.selfId ? "You are presenting" : `${deck.presenterName} is presenting`} · ${deck.slides.length} slides`
                     : "No deck shared yet"}
@@ -1476,7 +1476,7 @@ export function CommunityCallOverlay({
               <>
                 {editing && canPresent ? (
                   <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3">
-                    <label className="block space-y-1 text-[11px] text-zinc-400">
+                    <label className="block space-y-1 text-xs text-zinc-400">
                       Deck title
                       <input
                         value={deck.title}
@@ -1496,7 +1496,7 @@ export function CommunityCallOverlay({
                           type="button"
                           onClick={() => controlsRef.current?.goToSlide(index)}
                           className={cn(
-                            "rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors",
+                            "rounded-full border px-2 py-0.5 text-xs font-medium transition-colors",
                             index === deck.activeIndex
                               ? "border-fuchsia-400/50 bg-fuchsia-500/20 text-fuchsia-100"
                               : "border-white/10 bg-white/5 text-zinc-400 hover:text-white"
@@ -1508,7 +1508,7 @@ export function CommunityCallOverlay({
                       <button
                         type="button"
                         onClick={addSlide}
-                        className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-200"
+                        className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-200"
                       >
                         <Plus className="mr-0.5 inline h-2.5 w-2.5" /> Slide
                       </button>
@@ -1516,12 +1516,12 @@ export function CommunityCallOverlay({
                         type="button"
                         onClick={removeSlide}
                         disabled={deck.slides.length <= 1}
-                        className="rounded-full border border-rose-400/30 bg-rose-500/10 px-2 py-0.5 text-[10px] font-medium text-rose-200 disabled:opacity-40"
+                        className="rounded-full border border-rose-400/30 bg-rose-500/10 px-2 py-0.5 text-xs font-medium text-rose-200 disabled:opacity-40"
                       >
                         <Trash2 className="mr-0.5 inline h-2.5 w-2.5" /> Remove
                       </button>
                     </div>
-                    <label className="block space-y-1 text-[11px] text-zinc-400">
+                    <label className="block space-y-1 text-xs text-zinc-400">
                       Slide title
                       <input
                         value={activeSlide.title}
@@ -1529,7 +1529,7 @@ export function CommunityCallOverlay({
                         className="w-full rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-fuchsia-400/60"
                       />
                     </label>
-                    <label className="block space-y-1 text-[11px] text-zinc-400">
+                    <label className="block space-y-1 text-xs text-zinc-400">
                       Slide notes
                       <textarea
                         value={activeSlide.body}
@@ -1538,7 +1538,7 @@ export function CommunityCallOverlay({
                         className="w-full resize-y rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-xs leading-relaxed text-zinc-100 outline-none focus:border-fuchsia-400/60"
                       />
                     </label>
-                    <label className="block space-y-1 text-[11px] text-zinc-400">
+                    <label className="block space-y-1 text-xs text-zinc-400">
                       Image URL or upload
                       <div className="flex gap-1.5">
                         <input
@@ -1549,7 +1549,7 @@ export function CommunityCallOverlay({
                           placeholder="https://…"
                           className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/30 px-2.5 py-1.5 text-xs text-zinc-100 outline-none focus:border-fuchsia-400/60"
                         />
-                        <label className="nv-press inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 text-[10px] text-zinc-300 hover:text-white">
+                        <label className="nv-press inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 text-xs text-zinc-300 hover:text-white">
                           <Upload className="h-3 w-3" />
                           Upload
                           <input
@@ -1567,7 +1567,7 @@ export function CommunityCallOverlay({
                       <button
                         type="button"
                         onClick={() => updateSlide({ imageUrl: "" })}
-                        className="text-[10px] text-zinc-500 underline-offset-2 hover:text-rose-300 hover:underline"
+                        className="text-xs text-zinc-500 underline-offset-2 hover:text-rose-300 hover:underline"
                       >
                         Remove image
                       </button>
@@ -1583,7 +1583,7 @@ export function CommunityCallOverlay({
                         />
                       ) : (
                         <div className="nv-slide-gradient absolute inset-0 flex flex-col justify-center gap-3 p-5 sm:p-7">
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-white/60">
+                          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white/60">
                             {deck.title}
                           </p>
                           <h3 className="text-xl font-semibold leading-tight tracking-tight text-white sm:text-2xl">
@@ -1594,7 +1594,7 @@ export function CommunityCallOverlay({
                               {activeSlide.body}
                             </p>
                           )}
-                          <span className="mt-auto inline-flex w-fit items-center gap-1 rounded-full bg-black/25 px-2 py-0.5 text-[9px] uppercase tracking-wider text-white/70">
+                          <span className="mt-auto inline-flex w-fit items-center gap-1 rounded-full bg-black/25 px-2 py-0.5 text-xs uppercase tracking-wider text-white/70">
                             <ImageIcon className="h-2.5 w-2.5" /> Nivora live deck
                           </span>
                         </div>
@@ -1624,7 +1624,7 @@ export function CommunityCallOverlay({
                       >
                         <ChevronLeft className="h-3.5 w-3.5" />
                       </Button>
-                      <span className="text-[10px] tabular-nums text-zinc-500">
+                      <span className="text-xs tabular-nums text-zinc-500">
                         Slide {deck.activeIndex + 1} of {deck.slides.length}
                       </span>
                       <Button
@@ -1655,7 +1655,7 @@ export function CommunityCallOverlay({
                 <p className="text-sm font-medium text-zinc-200">
                   {canPresent ? "Share your first slide" : "Waiting for slides"}
                 </p>
-                <p className="max-w-xs text-[11px] leading-relaxed text-zinc-500">
+                <p className="max-w-xs text-xs leading-relaxed text-zinc-500">
                   {canPresent
                     ? "Build a deck with titles, notes, and images, then present it live while you teach."
                     : "The presenter's slides will appear here as soon as they go live."}
@@ -1725,7 +1725,7 @@ export function CommunityCallOverlay({
           <span className="hidden sm:inline">Leave</span>
         </Button>
         {others.length > 0 && (
-          <span className="ml-1 hidden items-center gap-1 text-[11px] text-zinc-500 md:flex">
+          <span className="ml-1 hidden items-center gap-1 text-xs text-zinc-500 md:flex">
             <Users className="h-3.5 w-3.5" /> {others.length} other
             {others.length === 1 ? "" : "s"}
           </span>

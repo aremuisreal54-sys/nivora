@@ -162,6 +162,7 @@ export interface AIProposalRecord {
     detail: string;
     start_at?: string;
     end_at?: string;
+    task_id?: string | null;
   }[];
   created_at: string;
 }
