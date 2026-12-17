@@ -1,6 +1,7 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -8,6 +9,7 @@ import {
   CheckSquare,
   Eye,
   EyeOff,
+  KeyRound,
   MailCheck,
   RefreshCw,
   ShieldCheck,
@@ -97,16 +99,16 @@ export default function LoginPage() {
   function friendlyAuthError(raw: string): string {
     const lower = raw.toLowerCase();
     if (lower.includes("rate limit") || lower.includes("too many")) {
-      return "Supabase's built-in email service is rate-limited right now. For local development, open Supabase → Authentication → Providers → Email and turn off “Confirm email”, or configure custom SMTP. Then try again.";
+      return "Supabase's built-in email service is rate-limited right now. For local development, open Supabase Authentication > Providers > Email and turn off Confirm email, or configure custom SMTP. Then try again.";
     }
     if (
       lower.includes("already registered") ||
       lower.includes("already exists")
     ) {
-      return "An account with that email already exists. Sign in instead, or resend the confirmation email below.";
+      return "An account with that email already exists. Sign in instead, or confirm it with the code we sent.";
     }
     if (lower.includes("email not confirmed")) {
-      return "Your email isn't confirmed yet. Open the link in your inbox, or resend it below.";
+      return "Your email isn't confirmed yet. Enter the confirmation code from your inbox, or resend it.";
     }
     if (lower.includes("invalid login credentials")) {
       return "That email and password don't match. If you just signed up, confirm your email first.";
@@ -119,6 +121,10 @@ export default function LoginPage() {
     setError(null);
     setMessage(null);
     setPendingEmail(null);
+  }
+
+  function verifyEmailHref(targetEmail: string) {
+    return `/verify-email?email=${encodeURIComponent(targetEmail.trim())}&next=${encodeURIComponent(nextPath)}`;
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -144,8 +150,9 @@ export default function LoginPage() {
     setBusy(true);
     try {
       if (mode === "signup") {
+        const normalizedEmail = email.trim();
         const { data, error: authErr } = await supabase.auth.signUp({
-          email: email.trim(),
+          email: normalizedEmail,
           password,
           options: {
             data: { full_name: fullName.trim(), role },
@@ -158,7 +165,7 @@ export default function LoginPage() {
             authErr.message.toLowerCase().includes("not confirmed") ||
             authErr.message.toLowerCase().includes("already registered")
           ) {
-            setPendingEmail(email.trim());
+            setPendingEmail(normalizedEmail);
           }
           return;
         }
@@ -166,10 +173,7 @@ export default function LoginPage() {
           router.replace(nextPath);
           router.refresh();
         } else {
-          setPendingEmail(email.trim());
-          setMessage(
-            "Account created. Check your inbox for the confirmation link — it will sign you straight in."
-          );
+          router.push(verifyEmailHref(normalizedEmail));
         }
         return;
       }
@@ -192,7 +196,7 @@ export default function LoginPage() {
     }
   }
 
-  async function resendConfirmation() {
+    async function resendConfirmation() {
     const targetEmail = (pendingEmail || email).trim();
     if (!targetEmail) {
       setError("Enter your email address first.");
@@ -214,7 +218,7 @@ export default function LoginPage() {
         return;
       }
       setMessage(
-        "Confirmation email sent. Open the newest link in your inbox to finish signing in."
+        "Confirmation email sent. Enter the confirmation code from the email, or open the confirmation link."
       );
     } finally {
       setResending(false);
@@ -253,8 +257,8 @@ export default function LoginPage() {
       />
 
       <div className="nv-page-enter relative grid w-full max-w-4xl gap-6 md:grid-cols-[1.05fr_1fr]">
-        <section className="hidden flex-col justify-between rounded-2xl border border-indigo-500/20 bg-zinc-950/70 p-7 shadow-2xl shadow-indigo-950/20 md:flex">
-          <div>
+        <section className="hidden flex-col justify-between overflow-hidden rounded-2xl border border-indigo-500/20 bg-zinc-950/70 shadow-2xl shadow-indigo-950/20 md:flex">
+          <div className="p-7 pb-0">
             <div className="flex items-center gap-2.5">
               <div className="nv-logo-glow flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 via-violet-700 to-violet-900 text-sm font-bold text-white">
                 N
@@ -297,7 +301,20 @@ export default function LoginPage() {
             </ul>
           </div>
 
-          <div className="mt-8 flex items-center gap-2 text-xs text-zinc-500">
+          <div className="relative mt-6 px-7">
+            <div className="overflow-hidden rounded-xl border border-zinc-800/80">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="https://images.unsplash.com/photo-1506784983877-45594efa4cbe?auto=format&fit=crop&w=1200&q=80"
+                alt="A planner and calendar used to organise a busy week"
+                className="h-52 w-full object-cover opacity-80"
+                loading="lazy"
+              />
+              <div className="pointer-events-none absolute inset-x-7 bottom-0 h-24 rounded-b-xl bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent" />
+            </div>
+          </div>
+
+          <div className="mt-2 flex items-center gap-2 p-7 pt-4 text-xs text-zinc-500">
             <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
             Your data stays scoped to your account with row-level security.
           </div>
@@ -309,6 +326,16 @@ export default function LoginPage() {
               N
             </div>
             <div className="text-sm font-semibold tracking-wider">NIVORA</div>
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-zinc-800/80 md:hidden">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="https://images.unsplash.com/photo-1506784983877-45594efa4cbe?auto=format&fit=crop&w=900&q=80"
+              alt="A planner and calendar used to organise a busy week"
+              className="h-28 w-full object-cover opacity-75"
+              loading="lazy"
+            />
           </div>
 
           <div>
@@ -381,10 +408,10 @@ export default function LoginPage() {
                       className="w-full rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-sm text-zinc-100 focus:border-indigo-500 focus:outline-none"
                     >
                       <option value="student">
-                        Student — join groups and class rooms
+                        Student - join groups and class rooms
                       </option>
                       <option value="teacher">
-                        Teacher — host live classes and share materials
+                        Teacher - host live classes and share materials
                       </option>
                     </select>
                   </label>
@@ -460,32 +487,41 @@ export default function LoginPage() {
                   <div className="rounded-lg border border-indigo-500/30 bg-indigo-500/10 p-3 text-xs leading-relaxed text-indigo-200">
                     <div className="flex items-center gap-1.5 font-medium text-indigo-100">
                       <MailCheck className="h-3.5 w-3.5" />
-                      Waiting on email confirmation
+                      Email confirmation needed
                     </div>
                     <p className="mt-1 text-indigo-200/80">
-                      We sent a link to{" "}
+                      We sent a confirmation code to{" "}
                       <span className="font-medium text-indigo-100">
                         {pendingEmail}
                       </span>
-                      . Opening it will sign you in automatically.
+                      . Enter it to finish signing in.
                     </p>
-                    <button
-                      type="button"
-                      onClick={resendConfirmation}
-                      disabled={resending}
-                      className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-indigo-400/30 bg-indigo-500/10 px-2 py-1 font-medium text-indigo-100 transition-colors hover:bg-indigo-500/20 disabled:opacity-60"
-                    >
-                      <RefreshCw
-                        className={`h-3 w-3 ${resending ? "animate-spin" : ""}`}
-                      />
-                      {resending ? "Sending…" : "Resend confirmation email"}
-                    </button>
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <Link
+                        href={verifyEmailHref(pendingEmail)}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-indigo-400/30 bg-indigo-500/10 px-2 py-1 font-medium text-indigo-100 transition-colors hover:bg-indigo-500/20"
+                      >
+                        <KeyRound className="h-3 w-3" />
+                        Enter code
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={resendConfirmation}
+                        disabled={resending}
+                        className="inline-flex items-center gap-1.5 rounded-md border border-indigo-400/30 bg-indigo-500/10 px-2 py-1 font-medium text-indigo-100 transition-colors hover:bg-indigo-500/20 disabled:opacity-60"
+                      >
+                        <RefreshCw
+                          className={`h-3 w-3 ${resending ? "animate-spin" : ""}`}
+                        />
+                        {resending ? "Sending..." : "Resend email"}
+                      </button>
+                    </div>
                   </div>
                 )}
 
                 <Button type="submit" className="w-full" disabled={busy}>
                   {busy
-                    ? "Please wait…"
+                    ? "Please wait..."
                     : mode === "signin"
                       ? "Sign In"
                       : "Create Account"}
@@ -504,11 +540,8 @@ export default function LoginPage() {
               )}
 
               <p className="text-xs leading-relaxed text-zinc-500">
-                Confirmation email not arriving? Supabase&apos;s built-in mailer
-                is rate-limited. For local development, turn off{" "}
-                <span className="font-medium text-zinc-400">Confirm email</span>{" "}
-                in Supabase → Authentication → Providers → Email, or configure
-                custom SMTP.
+                Confirmation email not arriving? Check spam, then use &quot;Enter code&quot; to verify with the 6-digit code or resend it.
+                If you run this project yourself, configure custom SMTP in Supabase so confirmation emails deliver reliably.
               </p>
             </>
           ) : (
@@ -547,3 +580,4 @@ export default function LoginPage() {
     </main>
   );
 }
+

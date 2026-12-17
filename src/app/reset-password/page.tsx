@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -69,7 +69,7 @@ export default function ResetPasswordPage() {
         setError(updateError.message);
         return;
       }
-      setMessage("Password updated. Taking you to your workspace…");
+      setMessage("Password updated. Taking you to your workspace...");
       router.replace("/");
       router.refresh();
     } finally {
@@ -97,6 +97,16 @@ export default function ResetPasswordPage() {
             </div>
           </div>
 
+          <div className="overflow-hidden rounded-xl border border-zinc-800/80">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1200&q=80"
+              alt="A bright, organised desk workspace"
+              className="h-32 w-full object-cover opacity-75"
+              loading="lazy"
+            />
+          </div>
+
           <div>
             <h1 className="text-lg font-semibold tracking-tight text-zinc-100">
               Choose a new password
@@ -112,7 +122,7 @@ export default function ResetPasswordPage() {
               Supabase is not configured, so password resets are unavailable.
             </div>
           ) : checking ? (
-            <p className="text-xs text-zinc-500">Checking your reset link…</p>
+            <p className="text-xs text-zinc-500">Checking your reset link...</p>
           ) : !hasSession ? (
             <div className="space-y-3">
               <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs leading-relaxed text-rose-200">
@@ -175,7 +185,7 @@ export default function ResetPasswordPage() {
               )}
 
               <Button type="submit" className="w-full" disabled={busy}>
-                {busy ? "Saving…" : "Save new password"}
+                {busy ? "Saving..." : "Save new password"}
                 {!busy && <KeyRound className="h-4 w-4" />}
               </Button>
             </form>

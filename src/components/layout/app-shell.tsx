@@ -132,7 +132,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     router.push("/login");
   }
 
-  if (pathname === "/login" || pathname === "/reset-password") {
+  if (
+    pathname === "/login" ||
+    pathname === "/reset-password" ||
+    pathname === "/verify-email"
+  ) {
     return <>{children}</>;
   }
 

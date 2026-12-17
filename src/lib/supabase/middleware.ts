@@ -9,6 +9,8 @@ export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const isApi = pathname.startsWith("/api");
   const isLogin = pathname === "/login";
+  const isAuthPage =
+    isLogin || pathname === "/verify-email" || pathname === "/reset-password";
 
   // Never silently fall back to the shared no-login demo user. Demo mode must
   // be explicitly enabled and is unavailable in production.
@@ -20,7 +22,7 @@ export async function updateSession(request: NextRequest) {
           { status: 503, headers: { "Cache-Control": "no-store" } }
         );
       }
-      if (!isLogin) {
+      if (!isAuthPage) {
         const redirectUrl = request.nextUrl.clone();
         redirectUrl.pathname = "/login";
         redirectUrl.search = "";
@@ -81,13 +83,13 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (user && isLogin) {
+  if (user && (isLogin || pathname === "/verify-email")) {
     const redirect = NextResponse.redirect(new URL("/", request.url));
     response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
     return redirect;
   }
 
-  if (!user && !isApi && !isLogin) {
+  if (!user && !isApi && !isAuthPage) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/login";
     redirectUrl.search = "";
